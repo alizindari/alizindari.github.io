@@ -65,7 +65,7 @@ const PublicationsPage = () => {
       type: "NeurIPS", 
       image: localsgd_nips,
       abstract: "We establish upper and lower bounds for Local SGD under second-order data heterogeneity and third-order smoothness. The results show how Local SGD can interpolate between heterogeneous and homogeneous regimes while remaining communication-efficient.",
-      pdf: "https://proceedings.neurips.cc/paper_files/paper/2025/file/54cee855c7eb9429b4b3668d06bf670f-Paper-Conference.pdf"
+      pdf: "https://openreview.net/pdf?id=u1QFeoxnhW"
     },
     {
       id: 5,
