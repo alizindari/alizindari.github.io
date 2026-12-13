@@ -38,7 +38,7 @@ const BlogPostFooter = ({ post }: BlogPostFooterProps) => {
   };
 
   return (
-    <footer className="mt-10 border-t border-border pt-7 text-left">
+    <footer className="mt-6 border-t border-border pt-6 text-left">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-xl font-semibold text-foreground sm:text-2xl">Cite this post</h2>
         <button
@@ -52,7 +52,7 @@ const BlogPostFooter = ({ post }: BlogPostFooterProps) => {
         </button>
       </div>
 
-      <pre className="mt-4 overflow-x-auto rounded-md border border-border bg-muted/45 p-4 text-sm leading-relaxed text-foreground">
+      <pre className="mt-4 whitespace-pre-wrap [overflow-wrap:anywhere] rounded-md border border-border bg-muted/45 p-4 text-sm leading-relaxed text-foreground">
         <code>{citation}</code>
       </pre>
 

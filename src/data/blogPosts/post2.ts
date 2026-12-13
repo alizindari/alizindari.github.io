@@ -6,7 +6,7 @@ export const post2: BlogPost = {
   title: "How Many Shirts Should You Own? The Washing Machine Dilemma",
   author: "Ali Zindari",
   date: "2026-08-08",
-  excerpt: "",
+  excerpt: "Would buying a few more shirts save me time and money at the washing machine?",
   image: "/blog-cover-laundry-v2.png",
   math: "",
   tags: ["optimization", "probability", "simulation"],
@@ -308,10 +308,10 @@ $$
 loads. A convenient expression for the cost of that cycle is
 
 $$
-A
-+B\left\lceil\frac{q(d+X)}{K}\right\rceil
-+HX
-+R\left[q(d+\ell+X)-N\right]_+,
+\begin{aligned}
+&A+B\left\lceil\frac{q(d+X)}{K}\right\rceil+HX \\
+&\quad +R\left[q(d+\ell+X)-N\right]_+,
+\end{aligned}
 $$
 
 where $[z]_+=\max\{z,0\}$. The final term is zero when the wardrobe is large enough and positive when I run out.

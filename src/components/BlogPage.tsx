@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { AlignLeft, ChevronDown, FileText, ListFilter, Search, Tag } from 'lucide-react';
+import { AlignLeft, ArrowRight, ChevronDown, FileText, ListFilter, Search, Tag } from 'lucide-react';
 import { blogPosts } from '../data/blogPosts';
 import BlogDifficulty from './BlogDifficulty';
 import BlogVisitCounter from './BlogVisitCounter';
@@ -123,7 +123,7 @@ const BlogPage = ({ onPostClick, onTagClick, selectedTag, onBackFromTag }: BlogP
                     type="text"
                     dir="auto"
                     aria-label="Search blog posts or tags"
-                    placeholder="Search blog posts or tags..."
+                    placeholder="Search posts"
                     value={searchTerm}
                     onChange={(e) => handleSearchChange(e.target.value)}
                     onFocus={() => searchTerm.length >= 2 && setShowSuggestions(true)}
@@ -194,7 +194,7 @@ const BlogPage = ({ onPostClick, onTagClick, selectedTag, onBackFromTag }: BlogP
             </div>
           ) : (
             filteredPosts.map((post) => (
-              <article key={post.id} className="journal-entry card-academic group overflow-hidden p-4 sm:p-6">
+              <article key={post.id} className="journal-entry card-academic overflow-hidden">
                 <div className="journal-cover overflow-hidden">
                   <button
                     type="button"
@@ -206,7 +206,7 @@ const BlogPage = ({ onPostClick, onTagClick, selectedTag, onBackFromTag }: BlogP
                       src={post.image}
                       alt=""
                       loading="lazy"
-                      className="h-full w-full object-cover"
+                      className="h-full w-full object-contain"
                       onError={(e) => {
                         (e.currentTarget as HTMLImageElement).src = '/placeholder.svg';
                       }}
@@ -214,65 +214,45 @@ const BlogPage = ({ onPostClick, onTagClick, selectedTag, onBackFromTag }: BlogP
                   </button>
                 </div>
                 <div className="journal-copy">
-                  <div className="journal-meta flex flex-col mb-3 sm:mb-4 gap-2">
-                    <div className="flex-1 min-w-0">
-                      <h2 lang={post.language ?? 'en'} dir={post.language === 'fa' ? 'rtl' : 'ltr'} className="mb-2 text-start text-xl font-heading font-semibold text-foreground sm:text-2xl">
-                        <button
-                          type="button"
-                          onClick={() => onPostClick?.(post.slug)}
-                          className="text-start transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                        >
-                          {post.title}
-                        </button>
-                      </h2>
-                      <p className="text-xs sm:text-sm text-muted-foreground mb-2 sm:mb-3">
-                        By {post.author}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-                      <time
-                        dateTime={post.date}
-                        className="shrink-0 text-xs text-muted-foreground sm:text-sm"
-                      >
-                        {new Date(post.date).toLocaleDateString('en-US', {
-                          year: 'numeric',
-                          month: 'long',
-                          day: 'numeric'
-                        })}
-                      </time>
-                      <BlogVisitCounter postSlug={post.slug} recordVisit={false} />
+                  <div className="journal-meta">
+                    <time dateTime={post.date}>
+                      {new Date(post.date).toLocaleDateString('en-US', {
+                        year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC'
+                      })}
+                    </time>
+                    <div className="post-stats">
+                      {post.difficulty !== null && <BlogDifficulty level={post.difficulty} />}
+                      <BlogVisitCounter postSlug={post.slug} />
                     </div>
                   </div>
+                  <h2 lang={post.language ?? 'en'} dir={post.language === 'fa' ? 'rtl' : 'ltr'} className="journal-title">
+                    <button
+                      type="button"
+                      onClick={() => onPostClick?.(post.slug)}
+                      className="flex w-full items-baseline justify-between gap-3 text-start transition-colors hover:text-primary"
+                    >
+                      {post.title}
+                      <ArrowRight size={19} className="shrink-0 self-center text-primary rtl:rotate-180" aria-hidden="true" />
+                    </button>
+                  </h2>
                   
                   {post.excerpt && (
-                    <p lang={post.language ?? 'en'} dir={post.language === 'fa' ? 'rtl' : 'ltr'} className="text-start text-sm sm:text-base text-foreground leading-relaxed mb-4 sm:mb-6">
+                    <p lang={post.language ?? 'en'} dir={post.language === 'fa' ? 'rtl' : 'ltr'} className="text-start text-base leading-relaxed">
                       {post.excerpt}
                     </p>
                   )}
 
-                  {post.difficulty !== null && (
-                    <BlogDifficulty level={post.difficulty} className="mb-4 sm:mb-5" />
-                  )}
-                  
-                  <div className="journal-actions flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap gap-2">
-                      {post.tags.map((tag) => (
-                        <button
-                          key={tag} 
-                          onClick={() => onTagClick?.(tag)}
-                          className="topic-tag px-2.5 sm:px-3 py-1 text-xs sm:text-sm bg-primary/10 text-primary rounded-md capitalize hover:bg-primary hover:text-primary-foreground transition-colors"
-                        >
-                          {tag}
-                        </button>
-                      ))}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => onPostClick?.(post.slug)}
-                      className="self-start text-xs font-medium text-primary transition-colors hover:text-primary-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:self-auto sm:text-sm"
-                    >
-                      Read more →
-                    </button>
+                  <div className="journal-actions flex flex-wrap gap-1.5">
+                    {post.tags.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => onTagClick?.(tag)}
+                        className="topic-tag px-2.5 py-1 text-sm capitalize hover:bg-primary hover:text-primary-foreground transition-colors"
+                      >
+                        {tag}
+                      </button>
+                    ))}
                   </div>
                 </div>
               </article>

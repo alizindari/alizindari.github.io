@@ -49,15 +49,13 @@ const BlogVisitCounter = ({ postSlug, recordVisit = false }: BlogVisitCounterPro
       aria-label={label}
       title={`${label}. Visits since tracking began, updated periodically. Repeat opens in the same tab count once.`}
       data-post-visits={postSlug}
-      className="inline-flex h-8 w-[8.5rem] shrink-0 items-center justify-center gap-2 rounded-md border border-emerald-700/15 bg-emerald-50/80 px-2.5 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-200"
+      className="inline-flex items-center gap-1.5 whitespace-nowrap text-sm text-muted-foreground"
     >
-      <Eye size={17} strokeWidth={1.7} className="shrink-0" aria-hidden="true" />
-      <span aria-hidden="true" className="flex items-baseline gap-1.5 whitespace-nowrap text-sm">
-        <span className={`text-base font-semibold tabular-nums ${visits.configured && !current ? 'motion-safe:animate-pulse' : ''}`}>
-          {count === undefined ? <>&ndash;</> : count < 10_000 ? fullNumber.format(count) : compactNumber.format(count)}
-        </span>
-        <span>{count === 1 ? 'visit' : 'visits'}</span>
+      <Eye size={16} strokeWidth={1.7} aria-hidden="true" />
+      <span aria-hidden="true" className={`tabular-nums ${visits.configured && !current ? 'motion-safe:animate-pulse' : ''}`}>
+        {count === undefined ? <>&ndash;</> : count < 10_000 ? fullNumber.format(count) : compactNumber.format(count)}
       </span>
+      <span aria-hidden="true" className="visit-label">{count === 1 ? 'visit' : 'visits'}</span>
     </span>
   );
 };

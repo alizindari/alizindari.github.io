@@ -44,10 +44,13 @@
 }
 
 .attention-post .blog-article :is(p, li) { font-size: 19px; line-height: 1.55; }
-.attention-post .blog-article h2 { border-left-color: #963F56; }
+.attention-post .blog-article h2 { border-inline-start-color: #963F56; }
 .attention-post .math-inline .katex { font-size: 1em; }
 .attention-post .math-display { font-size: 20px; margin-block: 22px; }
 .attention-post .math-display .katex { font-size: 1em; }
+@media (max-width: 350px) {
+  .attention-post .math-display { font-size: 18px; }
+}
 .attention-post .blog-references { margin-bottom: 28px; text-align: left; }
 
 .blog-figure { width: 100%; margin: 28px auto 34px; }

@@ -119,10 +119,6 @@ const PersonalWebsite = () => {
     navigate('/blog/');
   };
 
-  const handleGoHome = () => {
-    navigate('/');
-  };
-
   const handleOpenTagFromPost = (tag: string) => {
     navigate(`/blog/tag/${encodeURIComponent(tag)}/`);
   };
@@ -133,7 +129,6 @@ const PersonalWebsite = () => {
         <BlogPostView 
           postSlug={slug}
           onBack={handleBackToBlog}
-          onHome={handleGoHome}
           onTagClick={handleOpenTagFromPost}
         />
       );

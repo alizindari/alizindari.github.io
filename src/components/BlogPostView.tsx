@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { ArrowLeft, Home } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { blogPosts } from '../data/blogPosts';
 import BlogDifficulty from './BlogDifficulty';
 import BlogVisitCounter from './BlogVisitCounter';
@@ -14,11 +14,10 @@ const LaundryStochasticSimulator = lazy(() => import('./LaundryStochasticSimulat
 interface BlogPostViewProps {
   postSlug: string;
   onBack: () => void;
-  onHome: () => void;
   onTagClick?: (tag: string) => void;
 }
 
-const BlogPostView = ({ postSlug, onBack, onHome, onTagClick }: BlogPostViewProps) => {
+const BlogPostView = ({ postSlug, onBack, onTagClick }: BlogPostViewProps) => {
 
   const post = blogPosts.find(p => p.slug === postSlug);
 
@@ -122,68 +121,36 @@ const BlogPostView = ({ postSlug, onBack, onHome, onTagClick }: BlogPostViewProp
 
   return (
     <div className={`blog-post-view min-h-screen${post.theme === 'attention-slides' ? ' attention-post' : ''}`}>
-      <div className="article-container mx-auto px-4 sm:px-6 py-6 sm:py-8">
-        {/* Navigation */}
-        <div className="flex items-center justify-between mb-6 sm:mb-8 gap-2">
-          <button 
-            onClick={onBack}
-            className="flex items-center gap-1 sm:gap-2 text-sm sm:text-base text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ArrowLeft size={18} className="sm:w-5 sm:h-5" />
-            <span className="hidden xs:inline">Back to Blog</span>
-            <span className="xs:hidden">Back</span>
-          </button>
-          <button 
-            onClick={onHome}
-            className="flex items-center gap-1 sm:gap-2 text-sm sm:text-base text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <Home size={18} className="sm:w-5 sm:h-5" />
-            <span className="hidden xs:inline">Home</span>
-            <span className="xs:hidden">Home</span>
-          </button>
-        </div>
-
-        {/* Article */}
-        <article className="max-w-6xl mx-auto">
-          {/* Header */}
-          <header className="article-heading mb-6 sm:mb-8">
-            <h1 lang={post.language ?? 'en'} dir={post.language === 'fa' ? 'rtl' : 'ltr'} className="text-start text-2xl sm:text-3xl md:text-4xl font-heading font-bold text-foreground mb-3 sm:mb-4">
+      <div className="article-container mx-auto px-4 sm:px-6 py-4 sm:py-8">
+        <article>
+          <header className="article-heading">
+            <button
+              type="button"
+              onClick={onBack}
+              className="flex min-h-8 items-center gap-2 text-sm sm:text-base text-muted-foreground hover:text-primary transition-colors"
+            >
+              <ArrowLeft size={16} aria-hidden="true" />
+              Back to Blog
+            </button>
+            <h1 lang={post.language ?? 'en'} dir={post.language === 'fa' ? 'rtl' : 'ltr'} className="my-3 text-start text-[26px] sm:text-3xl md:text-4xl">
               {post.title}
             </h1>
-            <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground sm:gap-4 sm:text-sm">
-              <span>Written by Ali Zindari</span>
-              <span>•</span>
-              <time dateTime={post.date}>
-                {new Date(post.date).toLocaleDateString('en-US', {
-                  year: 'numeric',
-                  month: 'long',
-                  day: 'numeric'
-                })}
-              </time>
-              <BlogVisitCounter postSlug={post.slug} recordVisit />
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm text-muted-foreground sm:text-base">
+              <span>
+                By {post.author} &middot;{' '}
+                <time dateTime={post.date}>
+                  {new Date(post.date).toLocaleDateString('en-US', {
+                    year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC'
+                  })}
+                </time>
+              </span>
+              <div className="post-stats">
+                {post.difficulty !== null && <BlogDifficulty level={post.difficulty} />}
+                <BlogVisitCounter postSlug={post.slug} recordVisit />
+              </div>
             </div>
-            {post.difficulty !== null && (
-              <BlogDifficulty level={post.difficulty} className="mt-5 max-w-lg" />
-            )}
           </header>
 
-          {/* Tags */}
-          <div className="mb-4 sm:mb-6">
-            <div className="flex flex-wrap gap-2">
-              {post.tags.map((tag) => (
-                <button
-                  key={tag}
-                  onClick={() => onTagClick?.(tag)}
-                  className="topic-tag px-2.5 sm:px-3 py-1 text-xs sm:text-sm bg-primary/10 text-primary rounded-md capitalize hover:bg-primary hover:text-primary-foreground transition-colors"
-                  aria-label={`View posts tagged ${tag}`}
-                >
-                  {tag}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Content */}
           {post.content.trim() && (
             <div className="article-content">
               <div lang={post.language ?? 'en'} dir={post.language === 'fa' ? 'rtl' : 'ltr'} className="blog-article max-w-none text-justify hyphens-auto">
@@ -231,6 +198,19 @@ const BlogPostView = ({ postSlug, onBack, onHome, onTagClick }: BlogPostViewProp
                   </p>
                 </div>
               )}
+              <div className="article-tags mt-6 flex flex-wrap gap-2">
+                {post.tags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => onTagClick?.(tag)}
+                    className="topic-tag px-2.5 py-1 text-sm capitalize hover:bg-primary hover:text-primary-foreground transition-colors"
+                    aria-label={`View posts tagged ${tag}`}
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
               <BlogPostFooter post={post} />
             </div>
           )}

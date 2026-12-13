@@ -183,9 +183,11 @@ The factor $1/\sqrt{d_k}$ controls the score scale. For example, if query and ke
 Stack the queries, keys, and values into matrices:
 
 $$
-\mathbf Q=\mathbf X\mathbf W_Q,\qquad
-\mathbf K=\mathbf X\mathbf W_K,\qquad
-\mathbf V=\mathbf X\mathbf W_V.
+\begin{aligned}
+\mathbf Q&=\mathbf X\mathbf W_Q,\\
+\mathbf K&=\mathbf X\mathbf W_K,\\
+\mathbf V&=\mathbf X\mathbf W_V.
+\end{aligned}
 $$
 
 The matrix $\mathbf Q\mathbf K^\top$ contains every query-key score. Applying softmax separately to each row gives the mixing matrix. For unrestricted single-head attention, the whole calculation is
@@ -207,10 +209,11 @@ For the dimensions, $\mathbf W_Q,\mathbf W_K\in\mathbb R^{d\times d_k}$ and $\ma
 In a causal decoder, position $i$ can use only positions $j\leq i$. We enforce that with a mask before softmax:
 
 $$
-M_{ij}=\begin{cases}0,&j\leq i,\\-\infty,&j>i,\end{cases}
-\qquad
+\begin{gathered}
+M_{ij}=\begin{cases}0,&j\leq i,\\-\infty,&j>i,\end{cases}\\[0.6em]
 \mathbf A(\mathbf X)=\operatorname{softmax}_{\mathrm{row}}\!\left(
 \frac{\mathbf Q\mathbf K^\top}{\sqrt{d_k}}+\mathbf M\right).
+\end{gathered}
 $$
 
 The masked entries receive zero weight. In our example, position 4 is the final position, so all four tokens are available to it; its earlier softmax formula already has the correct causal range. Earlier positions have fewer available keys. 
