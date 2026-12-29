@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import Navigation from '../components/Navigation';
 import HomePage from '../components/HomePage';
@@ -45,6 +45,14 @@ const PersonalWebsite = () => {
   const { slug, tag } = useParams<{ slug?: string; tag?: string }>();
   const blogScrollPositionRef = useRef(0);
   const previousPathRef = useRef(location.pathname);
+  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  useEffect(() => {
+    const preference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const update = () => setPaused(preference.matches);
+    preference.addEventListener('change', update);
+    return () => preference.removeEventListener('change', update);
+  }, []);
 
   const activeTab = location.pathname.startsWith('/blog')
     ? 'blog'
@@ -136,7 +144,7 @@ const PersonalWebsite = () => {
 
     switch (activeTab) {
       case 'home':
-        return <HomePage />;
+        return <HomePage paused={paused} />;
       case 'blog':
         return (
           <BlogPage 
@@ -151,7 +159,7 @@ const PersonalWebsite = () => {
       case 'presentations':
         return <PresentationsPage />;
       default:
-        return <HomePage />;
+        return <HomePage paused={paused} />;
     }
   };
 
@@ -163,7 +171,7 @@ const PersonalWebsite = () => {
         type={slug ? 'article' : 'website'}
         noIndex={'noIndex' in metadata ? metadata.noIndex : false}
       />
-      <Navigation activeTab={activeTab} />
+      <Navigation activeTab={activeTab} paused={paused} onToggleMotion={() => setPaused(value => !value)} />
       <Suspense fallback={<PageLoading />}>
         {renderContent()}
       </Suspense>

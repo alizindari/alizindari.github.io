@@ -59,7 +59,21 @@
 .cv-status { position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; background: #e4e6e8; font-family: 'Times New Roman', Times, serif; }
 .cv-status a { color: #234669; text-decoration: underline; }
 
-@media (max-width: 639px) {
+.dark .cv-document, .dark .cv-status {
+  color-scheme: dark;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+.dark .cv-toolbar, .dark .cv-toolbar input {
+  background: hsl(var(--card));
+  border-color: hsl(var(--border));
+}
+.dark .cv-toolbar h1 span { color: hsl(var(--muted-foreground)); }
+.dark .cv-tool:hover:not(:disabled) { background: hsl(var(--muted)); }
+.dark .cv-toolbar :focus-visible { outline-color: hsl(var(--ring)); }
+.dark .cv-status a { color: hsl(var(--primary)); }
+
+@media (max-width: 719px) {
   .cv-toolbar { padding: 6px 8px; gap: 4px 8px; }
   .cv-controls { order: 3; width: 100%; justify-content: space-between; gap: 4px; }
   .cv-control-group { gap: 2px; }

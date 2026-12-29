@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronUp, FileText, Github, GraduationCap, Linkedin, Mail } from 'lucide-react';
+import portrait from '@/assets/home/ali-zindari-acropolis.webp';
+import Isfahan from './Isfahan';
 import JellyCat from './JellyCat';
 
-const HomePage = () => {
+const HomePage = ({ paused }: { paused: boolean }) => {
   const newsItems = [
     {
       date: "2025-11-01",
@@ -68,12 +70,14 @@ const HomePage = () => {
     <div className="home-page times-page min-h-screen">
       <main>
         <section className="home-intro">
+          <Isfahan paused={paused} />
+
           <div className="site-container home-intro-grid">
             <div className="home-intro-copy min-w-0">
               <h1 className="home-name text-foreground">
                 Ali Zindari
               </h1>
-              <p className="mt-5 max-w-3xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+              <p className="mt-3 max-w-3xl text-base leading-relaxed text-muted-foreground md:mt-3.5 sm:text-lg">
                 I&apos;m a PhD student in the{' '}
                 <a href="https://ellis.eu" target="_blank" rel="noopener noreferrer" className="text-primary hover:underline">
                   ELLIS
@@ -96,7 +100,7 @@ const HomePage = () => {
                 .
               </p>
 
-              <div className="profile-links mt-8 flex flex-wrap items-center gap-2" aria-label="Profile links">
+              <div className="profile-links mt-5 flex flex-wrap items-center gap-1.5 md:mt-6 md:gap-2" aria-label="Profile links">
                 <a
                   href="/cv/"
                   target="_blank"
@@ -162,11 +166,10 @@ const HomePage = () => {
             <div className="home-portrait-group">
               <figure className="home-portrait">
                 <img
-                  src="/ali-zindari-acropolis.png"
+                  src={portrait}
                   alt="Ali Zindari at the Acropolis in Athens"
-                  width={1086}
-                  height={1448}
-                  fetchPriority="high"
+                  width={576}
+                  height={768}
                   className="aspect-square w-full object-cover"
                 />
                 <figcaption className="mt-2 text-center text-sm leading-snug text-muted-foreground">

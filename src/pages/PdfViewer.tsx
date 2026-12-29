@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
+import ThemeToggle from '@/components/ThemeToggle';
 
 const PdfViewer = () => {
   const { search } = useLocation();
@@ -47,7 +48,10 @@ const PdfViewer = () => {
   return (
     <main className="min-h-screen bg-background text-foreground">
       <header className="container mx-auto px-4 sm:px-6 py-6">
-        <h1 className="text-2xl sm:text-3xl font-heading font-bold">{titleParam}</h1>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl sm:text-3xl font-heading font-bold">{titleParam}</h1>
+          <ThemeToggle />
+        </div>
         <p className="text-muted-foreground mt-2 text-sm">PDF viewer with download option</p>
         <div className="mt-4">
           <a

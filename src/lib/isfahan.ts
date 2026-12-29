@@ -1,0 +1,574 @@
+const { round, sin, cos, PI } = Math;
+const wrap = (n: number, length: number) => ((n % length) + length) % length;
+
+// The original skyline ends at row 288. The picnic bank extends below it.
+export const sceneHeight = 316;
+export const grassTop = 282;
+export const rugWidth = 168;
+export const rugCenter = (width: number) => width - (width < 600 ? 105 : 132);
+
+export function drawBank(ctx: CanvasRenderingContext2D, night: boolean) {
+  const { width, height } = ctx.canvas;
+  const greens = night
+    ? ['#121b34', '#12353b', '#1d473e', '#21424c', '#32624e', '#598666']
+    : ['#284b12', '#396116', '#52761b', '#72932a', '#8cac36', '#a8bd45'];
+  // Keep the tufts and flowers in the same places at both times of day.
+  let seed = 41;
+  const random = (n: number) => {
+    seed = (seed * 16807) % 2147483647;
+    return seed % n;
+  };
+  ctx.clearRect(0, 0, width, height);
+  ctx.fillStyle = greens[0];
+  ctx.fillRect(0, 5, width, height - 5);
+  for (let y = 6; y < height + 5; y += 3) {
+    for (let x = 0; x < width; x += 2) {
+      const color = random(5);
+      const h = 2 + random(5);
+      ctx.fillStyle = greens[color];
+      ctx.fillRect(x, y - h, 2 + random(4), h);
+      ctx.fillStyle = greens[color + 1];
+      ctx.fillRect(x + 1, y - h, 2, 1 + random(2));
+    }
+  }
+
+  const petals = night ? ['#ef8ba6', '#d2d3ff', '#ffd88d'] : ['#fa7794', '#fffdeb', '#ffcc3e'];
+  for (let x = 3; x < width; x += 18 + random(37)) {
+    const y = 8 + random(13);
+    const color = random(3);
+    for (let i = 0; i < 3; i++) {
+      const cx = x + random(13);
+      const cy = y - random(6);
+      ctx.fillStyle = greens[1];
+      ctx.fillRect(cx, cy, 1, 5);
+      ctx.fillStyle = petals[color];
+      ctx.fillRect(cx - 2, cy, 5, 1);
+      ctx.fillRect(cx - 1, cy - 1, 3, 3);
+      ctx.fillStyle = color === 2 ? '#db5925' : '#f6bc36';
+      ctx.fillRect(cx, cy, 1, 1);
+    }
+  }
+}
+
+export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, compact: boolean) {
+  const { width, height } = ctx.canvas;
+  const ink = night ? '#160f2e' : '#39273b';
+  const skin = night ? '#f0a470' : '#ffbd82';
+  const shadow = night ? '#130d3c88' : '#86465067';
+  const gold = night ? '#ffdd83' : '#ffbe46';
+
+  function box(x: number, y: number, w: number, h: number, color: string) {
+    ctx.fillStyle = color;
+    ctx.fillRect(round(x), round(y), w, h);
+  }
+
+  // Integer steps keep the silhouettes crisp, even when a limb turns diagonally.
+  function line(x: number, y: number, endX: number, endY: number, color: string, size = 1) {
+    const n = Math.ceil(Math.max(Math.abs(x - endX), Math.abs(y - endY), 1));
+    ctx.fillStyle = color;
+    for (let i = 0; i <= n; i++) {
+      ctx.fillRect(round(x + (endX - x) * i / n), round(y + (endY - y) * i / n), size, size);
+    }
+  }
+
+  function walker(x: number, y: number, step: number, shirt: string, ponytail: boolean, child = false) {
+    const stride = sin(step);
+    const bounce = round(Math.abs(stride) * (child ? 2 : 1));
+    const waist = -(child ? 5 : 8) - bounce;
+    const neck = waist - (child ? 5 : ponytail ? 7 : 9);
+    box(x - 5, y, 11, 1, shadow);
+    ctx.save();
+    ctx.translate(round(x), y);
+    const jeans = night ? '#443f76' : '#344e80';
+    for (const side of [-1, 1]) {
+      const foot = side * stride * 3;
+      const lift = Math.max(0, side * cos(step)) * (child ? 3 : 2);
+      const knee = foot / 2 + lift;
+      const color = side < 0 ? ink : jeans;
+      line(-1, waist, knee - 1, waist / 2 - lift, color, 2);
+      line(knee - 1, waist / 2 - lift, foot - 1, -2 - lift, color, 2);
+      box(foot - 1, -1 - lift, 3, 1, ink);
+    }
+    box(-2, neck, 5, waist - neck + 1, shirt);
+    box(2, neck + 1, 1, waist - neck - 1, '#fff3cb88');
+    box(-2, neck + 1, 1, waist - neck, '#341f4a44');
+    if (child) box(-2, neck + 2, 5, 1, '#fff5cb');
+    line(-1, neck + 1, -1 - stride * 2, waist - 1, skin, 2);
+    line(-1, neck + 1, -1 - stride, neck + 2, shirt, 2);
+    box(-2, neck - 5, 5, 5, skin);
+    box(2, neck - 3, 1, 1, ink);
+    box(-2, neck - 6, 4, 1, ink);
+    box(-3, neck - 5, 6, 2, ink);
+    box(-3, neck - 4, 2, 3, ink);
+    box(-2, neck - 5, 3, 1, '#865140');
+    if (ponytail) {
+      box(-4, neck - 5, 1, 2, gold);
+      line(-5, neck - 4, -5 - stride, neck, ink, 2);
+    }
+    ctx.restore();
+  }
+
+  function stroll(t: number, start: number, speed: number, y: number, group: 'family' | 'couple' | 'solo') {
+    const x = wrap(width * start + speed * t + 44, width + 88) - 44;
+    const step = Math.abs(speed) * t * 0.45 + start * 8;
+    ctx.save();
+    ctx.translate(round(x), y);
+    ctx.scale(Math.sign(speed), 1);
+    if (group === 'solo') {
+      walker(0, 0, step, '#ae92ea', true);
+      box(-5, -14, 4, 6, '#963c28');
+      box(-5, -12, 3, 2, gold);
+    } else {
+      walker(0, 0, step, group === 'family' ? '#ef5460' : '#f5ae33', true);
+      walker(-12, -1, step + 1.7, group === 'family' ? '#308cba' : '#f7ede0', false);
+    }
+    if (group === 'family') {
+      const skip = 16 + sin(t * 1.4) * 5;
+      walker(skip, 1, step * 1.7, '#51d1a2', false, true);
+      const bx = skip - 5 + sin(t * 2) * 2;
+      const by = -26 + sin(t * 2.7);
+      line(skip + 2, -6, bx, by + 3, night ? '#ffca84' : '#9d5354');
+      box(bx - 3, by - 2, 7, 5, '#d63352');
+      box(bx - 2, by - 3, 5, 7, '#ff5465');
+      box(bx - 1, by - 2, 2, 2, '#fff4bd');
+    }
+    ctx.restore();
+  }
+
+  function flyKite(t: number, right: boolean) {
+    // Keep the two flights in open sky, clear of the sun and each other.
+    const speed = right ? 9 : 11;
+    const start = width * (right ? 0.54 : compact ? 0.15 : 0.115);
+    const span = width * (compact ? 0.17 : 0.22);
+    const walk = wrap(t * speed + span * (right ? 1.32 : 0.36), 2 * span);
+    const alongPath = (d: number) => start + span - Math.abs(wrap(d, 2 * span) - span);
+    const position = alongPath(walk);
+    const x = round(position);
+    const step = t * speed * 0.45;
+    const bounce = round(2 * Math.abs(sin(step)));
+    const breeze = t * 0.94 + (right ? 3 : 0);
+    const handX = x + 6;
+    const handY = 218 - bounce + round(cos(breeze));
+
+    // Smooth the last few steps so the sail coasts through a turn. A fixed
+    // string length makes it dip as it swings farther from the child's hand.
+    const lag = 0.65 * speed;
+    const trail = (position + 2 * alongPath(walk - lag) + alongPath(walk - 2 * lag)) / 4;
+    const reach = width * (right ? (compact ? 0.025 : 0.04) : 0.17);
+    const dx = reach + trail - position + 6 * sin(breeze) + 2 * sin(t * 1.9);
+    const lift = Math.sqrt(184 ** 2 + reach ** 2 - dx ** 2);
+    const kx = round(position + 6 + dx);
+    const ky = round(217 - lift + 3 * cos(breeze));
+    const bright = right ? '#ffb52e' : '#ff4656';
+    const dark = right ? '#007987' : '#b12254';
+    const pale = right ? '#68eee1' : '#ffcd5c';
+    const tilt = 0.18 * sin(breeze * 1.5) - 0.3 * dx / lift;
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(handX, handY);
+    ctx.quadraticCurveTo((handX + kx) / 2 + 5 * sin(breeze), (ky + handY) / 2 + 12, kx, ky);
+    ctx.strokeStyle = night ? '#ffedd9a6' : '#462e4f90';
+    ctx.lineWidth = compact ? 1.25 : 0.85;
+    ctx.stroke();
+    ctx.restore();
+
+    // Each row of the sail leans in the wind; the bows follow with a delay.
+    for (let y = -9; y <= 13; y++) {
+      const mid = kx + round(y * tilt);
+      const w = 9 - round(Math.abs(y) * (y < 0 ? 1 : 9 / 13));
+      box(mid - w, ky + y, w, 1, y < 0 ? pale : dark);
+      box(mid, ky + y, w + 1, 1, y < 0 ? bright : pale);
+      box(mid, ky + y, 1, 1, '#fff3bd');
+    }
+    box(kx - 9, ky, 19, 1, '#fff5cb');
+    let tail = kx + round(13 * tilt);
+    for (let i = 1; i <= 23; i++) {
+      tail += 0.5 + 0.8 * sin(3 * t - i / 3);
+      const y = ky + 13 + i;
+      box(tail, y, 1, 1, dark);
+      if (i % 7 === 4) {
+        box(tail - 2, y - 1, 2, 3, bright);
+        box(tail + 1, y - 1, 2, 3, dark);
+        box(tail, y, 1, 1, '#fff5cb');
+      }
+    }
+    ctx.save();
+    ctx.translate(x, 229);
+    ctx.scale(walk < span ? 1 : -1, 1);
+    walker(0, 0, step, right ? '#359abc' : '#fe7257', !right, true);
+    ctx.restore();
+    line(x + 1, 221 - bounce, handX, handY, skin, 2);
+    box(handX, handY - 1, 2, 2, ink);
+  }
+
+  function bench(x: number, t: number, pair: boolean) {
+    ctx.save();
+    ctx.translate(round(x), 220);
+    box(-18, 0, 37, 2, shadow);
+    for (const post of [-15, 13]) box(post, -13, 2, 14, ink);
+    for (const board of [-13, -10, -6]) {
+      box(-17, board, 34, 3, '#753e29');
+      box(-17, board, 34, 1, '#e39957');
+    }
+    for (const side of [-1, 1]) {
+      box(side * 16, -9, 2, 5, ink);
+      if (side === 1 && !pair) continue;
+      const seat = side * 6;
+      const lean = round(sin(t + side) * 0.65);
+      box(seat - 3, -13, 7, 7, side < 0 ? '#3d709f' : '#f67567');
+      box(seat - 2 + lean, -18, 5, 5, skin);
+      box(seat - 2 + lean, -19, 5, 2, ink);
+      box(seat + side * 2 + lean, -18, 2, side > 0 ? 7 : 3, ink);
+      box(seat - side + lean, -16, 1, 1, ink);
+      line(seat - 2, -11, seat - 2 * side, -8, skin, 2);
+      for (const leg of [-2, 1]) {
+        const toe = seat + leg + round(cos(t * 1.8 + side) * 0.7);
+        line(seat + leg, -6, toe, -2, '#302940', 2);
+        box(toe - 1, 0, 3, 1, ink);
+      }
+      if (!pair) {
+        box(seat - 4, -10, 9, 4, '#fff2bf');
+        box(seat, -10, 1, 4, '#ae7157');
+      }
+    }
+    ctx.restore();
+  }
+
+  function wheel(x: number, radius: number, angle: number) {
+    ctx.save();
+    ctx.translate(x, -radius);
+    for (let i = 0; i < 8; i++) {
+      const a = angle + i * PI / 4;
+      line(0, 0, cos(a) * radius, sin(a) * radius, gold);
+    }
+    for (let i = 0; i < 44; i++) {
+      const a = i * PI / 22;
+      box(cos(a) * radius, sin(a) * radius, 1, 1, ink);
+      box(cos(a) * (radius - 1), sin(a) * (radius - 1), 1, 1, '#b83632');
+    }
+    box(-1, -1, 3, 3, ink);
+    box(0, 0, 1, 1, gold);
+    ctx.restore();
+  }
+
+  function horse(distance: number, silver: boolean) {
+    const phase = silver ? distance * PI / 11 + 1.4 : distance * PI / 10;
+    const bob = round(Math.abs(sin(phase)));
+    const coat = silver ? (night ? '#d9dcf5' : '#fff8e6') : (night ? '#ad563a' : '#c96c39');
+    const mane = silver ? '#424362' : (night ? '#271831' : '#552a30');
+    const shade = silver ? '#999ebc' : '#86402e';
+    // Opposite diagonal pairs lift together at a trot.
+    for (const leg of [8, 24, 11, 27]) {
+      const a = phase + (leg === 8 || leg === 27 ? 0 : PI);
+      const lift = Math.max(0, -cos(a)) * 4;
+      const dx = sin(a) * 4;
+      const knee = leg + dx / 2 + (leg < 20 ? -lift : 2);
+      const color = leg === 8 || leg === 24 ? mane : coat;
+      line(leg, -11, knee, -6 - lift / 2, color, 2);
+      line(knee, -6 - lift / 2, leg + dx, -2 - lift, color, 2);
+      box(leg + dx - 1, -1 - lift, 3, 2, ink);
+    }
+    ctx.save();
+    ctx.translate(0, -bob);
+    line(28, -16, 33, -14, mane, 3);
+    line(33, -14, 36 + sin(phase), -6 + 2 * cos(phase), mane, 3);
+    box(7, -17, 22, 7, coat);
+    box(9, -18, 19, 9, coat);
+    box(11, -11, 14, 2, shade);
+    box(15, -18, 9, 6, gold);
+    box(15, -18, 9, 4, silver ? '#008b93' : '#a92236');
+    line(6, -23, 10, -16, mane, 6);
+    line(4, -23, 8, -15, coat, 5);
+    line(5, -24, 0, -18, coat, 4);
+    box(4, -26, 2, 4, coat);
+    box(0, -17, 4, 3, mane);
+    box(1, -17, 3, 1, silver ? '#ddd4e2' : '#f2b979');
+    box(4, -21, 2, 2, ink);
+    box(4, -21, 1, 1, '#ffeac2');
+    box(14, -18, 1, 9, ink);
+    line(1, -18, 5, -16, gold);
+    if (silver) {
+      box(24, -16, 3, 2, shade);
+      box(26, -13, 2, 1, shade);
+    }
+    line(4, -16, 36, -17, mane);
+    line(15, -12, 49, -10, ink, 2);
+    ctx.restore();
+  }
+
+  function carriage(t: number, silver: boolean) {
+    // Vary the leading team's pace without letting the carriages intersect.
+    const distance = t * 22 + (silver ? 12 * sin(t * 0.35) : 0);
+    const start = width * (silver ? 0.22 : 0.56);
+    const x = wrap(start - distance + 86, width + 96) - 86;
+    const paint = silver ? '#087885' : '#b32741';
+    ctx.save();
+    ctx.translate(round(x), silver ? 226 : 229);
+    box(6, 0, 68, 2, shadow);
+    horse(distance, silver);
+    // Driver, open passenger cabin and scalloped canopy.
+    box(39, -12, 31, 5, ink);
+    box(47, -16, 23, 8, paint);
+    box(48, -12, 21, 2, gold);
+    box(39, -20, 5, 8, silver ? '#873652' : '#21667c');
+    line(40, -18, 36, -17, skin, 2);
+    box(38, -24, 5, 5, skin);
+    box(38, -25, 6, 2, ink);
+    box(42, -24, 2, 4, ink);
+    box(60, -19, 5, 5, silver ? '#ec805e' : '#55a69d');
+    box(59, -23, 5, 5, skin);
+    box(59, -24, 6, 2, ink);
+    box(63, -23, 2, 6, ink);
+    for (const post of [48, 67]) {
+      box(post, -28, 2, 14, ink);
+      box(post, -26, 1, 10, gold);
+      box(post - 1, -17, 3, 3, '#ffe194');
+    }
+    box(45, -29, 27, 3, ink);
+    box(47, -31, 23, 4, paint);
+    box(50, -32, 17, 2, silver ? '#48cdbb' : '#ed5650');
+    for (let i = 46; i < 71; i += 4) box(i, -27, 3, 2, gold);
+    wheel(45, 5, -distance / 5);
+    wheel(66, 7, -distance / 7);
+    ctx.restore();
+  }
+
+  // Centers of the openings between the columns of Ali Qapu in each panorama.
+  const balcony = compact ? [377, 395, 404, 409, 418, 423, 435] : [681, 701, 712, 717, 729, 736, 748];
+  const shirts = ['#fa675a', '#fce5b5', '#3799ae', '#ffc350', '#fe7c90', '#fff4cd', '#4bb99f'];
+  let photographer = Math.random() < 0.5 ? 1 : 5;
+  let shutterTime = 0.8 + Math.random() * 0.6;
+  function terrace(t: number, paused: boolean) {
+    // Schedule once per photo, not per frame. Sometimes the same person
+    // takes a quick second shot before the other camera comes up.
+    if (t >= shutterTime + 0.55) {
+      const retake = Math.random() < 0.3;
+      if (!retake) photographer = photographer === 1 ? 5 : 1;
+      shutterTime = t + (retake ? 0.65 + Math.random() * 0.4 : 1.05 + Math.random() * 1.25);
+    }
+    const shot = t - shutterTime;
+    for (const [i, x] of balcony.entries()) {
+      const rail = (compact ? 145 : 142) - (i > 3 ? 1 : 0);
+      const neck = rail - (i === 3 ? 4 : 6);
+      const glance = round(sin(t * 0.9 + i * 4) * 0.7);
+      box(x - 2, neck, 4, rail - neck, shirts[i]);
+      box(x + 1, neck + 1, 1, rail - neck - 1, '#371f5055');
+      box(x - 2 + glance, neck - 4, 4, 4, skin);
+      box(x - 2 + glance, neck - 5, 4, 2, ink);
+      box(x - 2 + glance, neck - 5, 2, 1, '#80503e');
+      box(x - 2 + glance, neck - 4, 1, i % 2 ? 2 : 5, ink);
+      if (i === 2 || i === 4) box(x - 3 + glance, neck - 4, 1, 5, ink);
+      if (i === 6 && sin(t * 1.4) > 0) {
+        line(x + 1, neck + 2, x + 3, neck, skin);
+        line(x + 3, neck, x + 3 + sin(t * 9), neck - 4, skin);
+      } else if (i === 1 || i === 5) {
+        const raised = i === photographer && shot >= -0.55;
+        const cameraY = neck + (raised ? -2 : 2);
+        box(x - 2, cameraY, 5, 3, ink);
+        box(x, cameraY + 1, 1, 1, '#daffff');
+        if (!paused && raised && shot >= 0 && shot < 0.3) {
+          ctx.save();
+          ctx.globalAlpha = 1 - shot / 0.3;
+          box(x - 5, cameraY - 5, 11, 11, '#fffac54d');
+          line(x - 4, cameraY - 4, x + 4, cameraY + 4, '#aaffff');
+          line(x + 4, cameraY - 4, x - 4, cameraY + 4, '#aaffff');
+          box(x - 8, cameraY, 17, 1, '#fff');
+          box(x, cameraY - 8, 1, 17, '#fff');
+          box(x - 2, cameraY - 2, 5, 5, '#fff');
+          ctx.restore();
+        }
+      } else {
+        box(x - 2, rail - 1, 1, 1, skin);
+      }
+    }
+  }
+
+  const rugX = rugCenter(width);
+  const span = rugX - 44 - width / 2;
+
+  function cat(t: number) {
+    const fur = night ? '#de763b' : '#f5943e';
+    const stripe = night ? '#913e32' : '#bc5029';
+    const light = night ? '#ffbe6a' : '#ffe4a0';
+    const white = '#fff1cb';
+    // Walk the ledge in two stretches each way, slowing to a stop to watch the water.
+    const travel = span / 32;
+    const period = travel + 3;
+    // Start at the end of the return trip, sitting on the rug by the tea.
+    const clock = t + 4 * period - 1.8;
+    const leg = Math.floor(clock / period) % 4;
+    const age = clock % period;
+    const direction = leg < 2 ? -1 : 1;
+    const position = Math.min(1, age / travel);
+    const distance = span * (position - 0.08 * sin(2 * PI * position));
+    const x = width / 2 + direction * (distance - (leg % 2 ? 0 : span));
+    const resting = age >= travel;
+    const sit = Math.max(0, Math.min(1, (age - travel) * 3, (period - age) * 3));
+    const stride = distance * PI / 10;
+    const bob = resting ? 0 : round(Math.abs(sin(stride)));
+
+    ctx.save();
+    const onRug = Math.min(1, Math.max(0, (x - rugX + rugWidth / 2) / 36));
+    ctx.translate(round(x), 274 + round(12 * onRug));
+    ctx.scale(direction, 1);
+    box(-13, 0, 26, 1, shadow);
+    for (let i = 0; i < 16; i++) {
+      const curl = sin(2.6 * t - i * 0.18);
+      const tailX = -10 - 0.5 * i + curl * i / 5 - 4 * sit;
+      const tailY = -12 - i + (8 + 0.75 * i) * sit + 2 * curl;
+      box(tailX, tailY, 4, 4, i > 12 ? white : i % 5 === 0 ? stripe : fur);
+    }
+    for (const hip of [-8, 5, -5, 8]) {
+      const phase = stride + (hip === -8 || hip === 8 ? PI : 0);
+      const foot = hip + (resting ? 0 : 3 * sin(phase));
+      const lift = resting ? 0 : Math.max(0, 3 * cos(phase));
+      line(hip, -8, foot, -3 - lift, hip === -8 || hip === 5 ? stripe : fur, 3);
+      box(foot, -2 - lift, 4, 2, white);
+    }
+    box(-10, -15 - bob, 20, 9, fur);
+    box(-8, -16 - bob, 17, 1, light);
+    box(-6, -8 - bob, 12, 2, light);
+    box(-10, -11, 9, 6 + round(5 * sit), fur);
+    box(6, -13 - bob, 4, 8, white);
+    for (const dx of [-7, -2, 3]) box(dx, -15 - bob, 2, 4, stripe);
+    // Turn toward the viewer when sitting, then look back along the ledge.
+    ctx.translate(round(10 - 5 * sit), -16 - bob - round(4 * sit));
+    const look = sit > 0.9;
+    for (const side of [-1, 1]) {
+      const flick = side === 1 && sin(t * 3.2) > 0.97 ? 2 : 0;
+      line(side * 6 - 1, -9 + flick, side * 3 - 1, -4, stripe, 3);
+      box(side * 6, -8 + flick, 2, 5 - flick, light);
+    }
+    box(-6, -5, 13, 10, fur);
+    box(-7, -3, 15, 6, fur);
+    for (const dx of [-3, 0, 3]) box(dx, -5, 1, dx ? 2 : 3, stripe);
+    const blink = cos(t * 2.4 + 1) > 0.985;
+    box(3, -1, 2, blink ? 1 : 3, ink);
+    if (look) box(-4, -1, 2, blink ? 1 : 3, ink);
+    box(look ? -3 : 3, 2, 7, 3, white);
+    box(look ? 0 : 8, 2, 2, 1, ink);
+    box(6, 3, 6, 1, white);
+    if (look) box(-10, 3, 6, 1, white);
+    ctx.restore();
+  }
+
+  function sky(t: number) {
+    if (night) {
+      for (let i = 0; i < 20; i++) {
+        const x = width * (0.17 + ((i * 43) % 66) / 100);
+        const y = 12 + (i * 29) % 53;
+        const shine = sin(t * 1.8 + i * 7);
+        if (shine > 0.9) {
+          box(x - 1, y, 3, 1, '#fff7b587');
+          box(x, y - 1, 1, 3, '#fff7b587');
+        }
+        if (shine > -0.4) box(x, y, 1, 1, '#fff9e6');
+      }
+    }
+    const flight = wrap(width * 0.6 + t * 19, width + 76) - 6;
+    for (let i = 0; i < 5; i++) {
+      const x = flight - i * 15 + sin(t + i) * 2;
+      const y = 49 + (i % 2 ? 1 : -1) * i * 2 + sin(0.7 * t - i) * 5;
+      const flap = round(sin(t * 9 + i * 4) * (1 + sin(1.7 * t + i)));
+      const color = night ? '#aba9dd' : '#324060';
+      box(x - 1, y, 4, 1, color);
+      for (const side of [-1, 1]) {
+        line(x, y, x + 3 * side, y - 2 + flap, color);
+        line(x + 3 * side, y - 2 + flap, x + 5 * side, y - 2 + flap * 1.5, color);
+      }
+    }
+  }
+
+  function fish(t: number) {
+    const count = compact ? 3 : 5;
+    for (let i = 0; i < count; i++) {
+      const phase = t * (0.32 + i * 0.023) + 2.6 * i;
+      const x = width * (0.10 + 0.8 * (i + 0.5) / count + 0.09 * sin(phase));
+      const y = 256 + 7 * cos(phase + 2 * i) + sin(t * 3 + i);
+      const wag = round(1.5 * sin(8 * t + i));
+      ctx.save();
+      ctx.translate(round(x), round(y));
+      ctx.scale(Math.sign(cos(phase)), 1);
+      ctx.globalAlpha = night ? 0.89 : 0.94;
+      box(-6, 3, 11, 2, '#073d6680');
+      line(-4, 0, -9, -3 + wag, '#e35025', 2);
+      line(-4, 0, -9, 2 + wag, '#fd8b27', 2);
+      box(-5, -1, 11, 4, '#d74323');
+      box(-3, -2, 8, 4, '#ff962e');
+      box(-2, -3, 4, 1, '#ffca50');
+      box(-1, -2, 2, 4, i % 2 ? '#ffeac5' : '#f66522');
+      box(3, -1, 1, 1, ink);
+      box(-4, -1, 5, 1, '#fff9cb8c');
+      box(1, 2, 7, 1, '#80e7ff91');
+      ctx.restore();
+    }
+  }
+
+  const jets = compact ? [0.19, 0.5, 0.76] : [0.14, 0.33, 0.5, 0.67, 0.83];
+  const spray = night ? '#ffe4ac' : '#fffef3';
+  const mist = night ? '#99bfff' : '#bbffff';
+  function pool(t: number) {
+    fish(t);
+    for (let i = 0; i < width / 5; i++) {
+      const x = 43 + (i * 193) % (width - 86) + 4 * sin(t * 2.4 + i);
+      const y = 234 + (i * 23) % 36;
+      const w = 3 + round(2 * sin(t * 3 + i * 1.3));
+      box(x, y, w, 1, i % 3 ? '#9ceeff81' : '#fff5c3c4');
+    }
+    if (!night) {
+      // Broken bands of morning light directly below the sun.
+      const reflection = width * (compact ? 0.258 : 0.233);
+      for (let i = 0; i < 22; i++) {
+        const phase = i * 7.8 + t * 3;
+        const x = reflection + sin(i * 5) * (8 + i / 2) + 3 * cos(phase);
+        const y = 235 + 1.5 * i;
+        box(x - 3, y, 5 + round(4 * sin(phase)), 1, '#fff0a5b0');
+        if (sin(phase + i) > 0.93) {
+          box(x, y - 2, 1, 5, '#fff9da');
+          box(x - 2, y, 5, 1, '#ffffff');
+        }
+      }
+    }
+    for (const position of jets) {
+      const x = round(width * position);
+      const time = t + 5 * position;
+      const h = (position === 0.5 ? 29 : 21) + 3 * sin(time * 2);
+      box(x - 1, 242 - h, 3, round(h), mist);
+      box(x, 245 - h, 1, round(h) - 3, spray);
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 20; i++) {
+          // A falling droplet accelerates as it moves away from the top of the jet.
+          const age = (time * 1.14 + i / 20 + side * 0.11) % 1;
+          const spread = 1 + age * (i % 2 ? 5 : 10);
+          const y = 242 - h * (1 - age * age) + (i % 3) - 1;
+          box(x + side * spread, y, 1, i % 2 + 1, i % 3 ? spray : mist);
+        }
+      }
+      for (let i = 0; i < 12; i++) {
+        const dx = sin(time * 3 + i * 1.3);
+        box(x + dx * 9 - 5, 241 + i % 4, 8, 1, i % 2 ? spray : mist);
+        box(x + dx * 5 - 2, 246 + 2 * i, 5, 1, night ? '#ffdf9a90' : '#cbffffaa');
+      }
+    }
+  }
+
+  return (time: number, paused = false) => {
+    ctx.clearRect(0, 0, width, height);
+    sky(time);
+    terrace(time, paused);
+    bench(width * 0.444, time, true);
+    if (!compact) bench(width * 0.79, time, false);
+    stroll(time, compact ? 0.045 : 0.09, 10, 222, 'family');
+    stroll(time, 0.88, -9, 224, 'couple');
+    if (!compact) {
+      stroll(time, 0.38, -12, 223, 'solo');
+    }
+    carriage(time, true);
+    carriage(time, false);
+    flyKite(time, false);
+    flyKite(time, true);
+    pool(time);
+    cat(time);
+  };
+}

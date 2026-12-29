@@ -69,6 +69,8 @@ export function addJellyOptics(material: MeshPhysicalMaterial, bvh: MeshBVH, fac
           vec4 clip = projectionMatrix * viewMatrix * vec4(floorPoint, 1.0);
           vec2 uv = clip.xy / clip.w * 0.5 + 0.5;
           light = getTransmissionSample(clamp(uv, 0.005, 0.995), 0.035, ior).rgb;
+          // A little studio fill keeps the face visible over the night background.
+          light = max(light, vec3(0.38, 0.38, 0.45));
         }
         transmitted = throughput * light;
         break;

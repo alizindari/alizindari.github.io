@@ -60,7 +60,8 @@ export async function createJellyScene(host: HTMLElement, onPlay: () => void = (
     key.position.set(-3, 6, 4);
     scene.add(key, new HemisphereLight(0xffffff, 0xdce2ed, 1.6));
 
-    const ground = new Mesh(own(new PlaneGeometry(200, 200)), own(new MeshBasicMaterial({ color: '#ffffff', toneMapped: false })));
+    const groundColor = () => getComputedStyle(host).getPropertyValue('--intro').trim() || '#ffffff';
+    const ground = new Mesh(own(new PlaneGeometry(200, 200)), own(new MeshBasicMaterial({ color: groundColor(), toneMapped: false })));
     ground.rotation.x = -Math.PI / 2;
     scene.add(ground);
 
@@ -305,6 +306,12 @@ export async function createJellyScene(host: HTMLElement, onPlay: () => void = (
     observer.observe(host);
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(host);
+    const themeObserver = new MutationObserver(() => {
+      ground.material.color.set(groundColor());
+      wake();
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    cleanups.push(() => themeObserver.disconnect());
     canvas.addEventListener('pointerdown', pointerDown);
     canvas.addEventListener('pointermove', pointerMove);
     canvas.addEventListener('pointerup', pointerEnd);

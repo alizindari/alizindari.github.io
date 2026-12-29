@@ -5,6 +5,7 @@ import { EventBus, LinkTarget, PDFLinkService, PDFViewer } from 'pdfjs-dist/lega
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url';
 import 'pdfjs-dist/web/pdf_viewer.css';
 import cv from '@/files/homepage/CV.pdf';
+import ThemeToggle from '@/components/ThemeToggle';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import './CV.css';
 
@@ -148,6 +149,7 @@ const CV = () => {
             </TooltipTrigger>
             <TooltipContent>Download CV</TooltipContent>
           </Tooltip>
+          <ThemeToggle />
         </header>
         <div className="cv-pages-region">
           <div ref={containerRef} className="cv-scroll" tabIndex={0} role="region" aria-label="CV pages" aria-busy={status === 'loading'}>
