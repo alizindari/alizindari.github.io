@@ -2,6 +2,15 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Apply the saved palette before the app and its styles load.
+      try {
+        if (localStorage.getItem('theme') === 'dark') {
+          document.documentElement.classList.add('dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      } catch {}
+    </script>
     <link rel="icon" href="/lamp-tab.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=lamp1" sizes="180x180" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -24,8 +33,8 @@
     <meta name="twitter:title" content="Convergence of Gradient Descent for Smooth Functions | Ali Zindari" />
     <meta name="twitter:description" content="A concise derivation of the standard convergence guarantee for gradient descent on smooth nonconvex functions." />
     <meta name="twitter:image" content="https://alizindari.github.io/ali-zindari-acropolis.png" />
-    <script type="module" crossorigin src="/assets/index-Dlft7elh.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DJQuFjPy.css">
+    <script type="module" crossorigin src="/assets/index-DXi-yRe6.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Dm05HgMD.css">
   </head>
 
   <body>
