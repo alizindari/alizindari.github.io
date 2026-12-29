@@ -6,7 +6,8 @@ import dayMobile from '@/assets/home/isfahan-mobile.webp';
 import night from '@/assets/home/isfahan-night.webp';
 import nightMobile from '@/assets/home/isfahan-mobile-night.webp';
 import picnic from '@/assets/home/isfahan-picnic.webp';
-import { drawBank, grassTop, rugCenter, rugWidth, sceneHeight, squareRenderer } from '@/lib/isfahan';
+import { drawBank, squareRenderer } from '@/lib/isfahan';
+import { grassTop, rugCenter, rugWidth, sceneHeight } from '@/lib/isfahanGarden';
 
 const compactScreen = window.matchMedia('(max-width: 599px)');
 
@@ -80,7 +81,7 @@ export default function Isfahan({ paused, onSkip }: { paused: boolean; onSkip: (
           onLoad={() => setReady(true)}
           width={compact ? 720 : 1728}
           height={compact ? 405 : 576}
-          alt={`Pixel art of the square ${dark ? 'by moonlight' : 'in the morning sun'}. Children fly kites and two horse-drawn carriages pass Ali Qapu Palace. Visitors sit by the pool, where a ginger cat rests on a Persian rug.`}
+          alt={`Pixel art of the square ${dark ? 'by moonlight' : 'in the morning sun'}. Children fly kites and two horse-drawn carriages pass Ali Qapu Palace. A ginger cat chases ${dark ? 'glowing fireflies' : 'colorful butterflies'} among the flowers, splashes into the pool after a fish, and returns to a Persian rug.`}
         />
         <canvas className="square-bank" aria-hidden="true" ref={bank} width={width} height={sceneHeight - grassTop} />
         <img

@@ -1,11 +1,50 @@
+import { createGarden, flowers, grassTop, type GardenFrame } from './isfahanGarden';
+
 const { round, sin, cos, PI } = Math;
 const wrap = (n: number, length: number) => ((n % length) + length) % length;
 
-// The original skyline ends at row 288. The picnic bank extends below it.
-export const sceneHeight = 316;
-export const grassTop = 282;
-export const rugWidth = 168;
-export const rugCenter = (width: number) => width - (width < 600 ? 105 : 132);
+const wingColors = [
+  ['#1564b3', '#28dfff', '#a8fff3'],
+  ['#b42762', '#ff568e', '#ffb9cf'],
+  ['#c54b0d', '#ff9821', '#ffe158'],
+  ['#6633c4', '#b57aff', '#f4caff'],
+  ['#057577', '#13dfae', '#a3fff7'],
+  ['#c87110', '#ffcd27', '#fffaad'],
+  ['#9a2c83', '#ff5cd8', '#ffc8f4'],
+];
+
+// Paint the mirrored pixel sprites once. Each row of the sheet is one color.
+function makeButterflies() {
+  const wing = [
+    '     ###',
+    '   ##*d#',
+    '  #looo#',
+    ' #llood#',
+    '#llood*#',
+    '#ooodd#',
+    '#dd###',
+    '#oodd#',
+    '#lold#',
+    ' #l*#',
+    '  ##',
+  ];
+  const sheet = document.createElement('canvas');
+  sheet.width = 17;
+  sheet.height = 11 * wingColors.length;
+  const pen = sheet.getContext('2d')!;
+  wingColors.forEach(([d, o, l], i) => {
+    const palette: Record<string, string> = { '#': '#30203c', '*': '#fff9cd', d, o, l };
+    wing.forEach((row, y) => {
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === ' ') continue;
+        pen.fillStyle = palette[row[x]];
+        pen.fillRect(7 - x, i * 11 + y, 1, 1);
+        pen.fillRect(9 + x, i * 11 + y, 1, 1);
+      }
+    });
+  });
+  return sheet;
+}
 
 export function drawBank(ctx: CanvasRenderingContext2D, night: boolean) {
   const { width, height } = ctx.canvas;
@@ -32,21 +71,16 @@ export function drawBank(ctx: CanvasRenderingContext2D, night: boolean) {
     }
   }
 
-  const petals = night ? ['#ef8ba6', '#d2d3ff', '#ffd88d'] : ['#fa7794', '#fffdeb', '#ffcc3e'];
-  for (let x = 3; x < width; x += 18 + random(37)) {
-    const y = 8 + random(13);
-    const color = random(3);
-    for (let i = 0; i < 3; i++) {
-      const cx = x + random(13);
-      const cy = y - random(6);
-      ctx.fillStyle = greens[1];
-      ctx.fillRect(cx, cy, 1, 5);
-      ctx.fillStyle = petals[color];
-      ctx.fillRect(cx - 2, cy, 5, 1);
-      ctx.fillRect(cx - 1, cy - 1, 3, 3);
-      ctx.fillStyle = color === 2 ? '#db5925' : '#f6bc36';
-      ctx.fillRect(cx, cy, 1, 1);
-    }
+  const petals = night ? ['#df83a6', '#afb5ed', '#ae8bd6'] : ['#fa7794', '#fffdeb', '#ffcc3e'];
+  for (const { x, y, color } of flowers(width)) {
+    const row = y - grassTop;
+    ctx.fillStyle = greens[1];
+    ctx.fillRect(x, row, 1, 5);
+    ctx.fillStyle = petals[color];
+    ctx.fillRect(x - 2, row, 5, 1);
+    ctx.fillRect(x - 1, row - 1, 3, 3);
+    ctx.fillStyle = night ? '#856199' : color === 2 ? '#db5925' : '#f6bc36';
+    ctx.fillRect(x, row, 1, 1);
   }
 }
 
@@ -384,45 +418,144 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     }
   }
 
-  const rugX = rugCenter(width);
-  const span = rugX - 44 - width / 2;
+  const garden = createGarden(width);
+  const butterflies = night ? null : makeButterflies();
 
-  function cat(t: number) {
+  const glow = ctx.createRadialGradient(0, 0, 1, 0, 0, 14);
+  glow.addColorStop(0, '#fff337');
+  glow.addColorStop(0.35, '#ffd829a8');
+  glow.addColorStop(1, '#ffbd2100');
+
+  function firefly(x: number, y: number, phase: number, still: number) {
+    const pulse = 0.5 + 0.5 * sin(phase);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.globalAlpha = 0.32 + 0.68 * pulse;
+    ctx.fillStyle = glow;
+    ctx.fillRect(-14, -14, 28, 28);
+    ctx.globalAlpha = 1;
+    box(-1, -5, 3, 4, ink);
+    const flap = round(sin(phase * 5) * (1 - still) + still);
+    for (const side of [-1, 1]) {
+      box(side * 3 - 1, -4 + flap, 3, 2, '#aeebfc');
+      box(side * 4, -5 + flap, 2, 1, '#e6fff7');
+    }
+    box(-2, -1, 5, 3, '#ffcd27');
+    box(-1, -2, 3, 5, '#ffef51');
+    box(-1, -1, 3, 3, pulse > 0.4 ? '#ffffd3' : '#fff686');
+    ctx.restore();
+  }
+
+  function meadow(t: number, insects: GardenFrame['insects']) {
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    insects.forEach((bug, i) => {
+      const x = round(bug.x);
+      const y = round(bug.y);
+      if (butterflies) {
+        const flap = sin(t * (12 + i * 0.7) + i * 3);
+        const folded = 3.5 + sin(2 * t + i);
+        const half = round((6 + 2.4 * flap) * (1 - bug.still) + folded * bug.still);
+        ctx.drawImage(butterflies, 0, i * 11, 17, 11, x - half, y - 6, 2 * half + 1, 11);
+        box(x, y - 3, 1, 7, ink);
+        box(x - 1, y - 3, 3, 2, ink);
+        box(x - 2, y - 4, 1, 1, ink);
+        box(x + 2, y - 4, 1, 1, ink);
+      } else {
+        firefly(x, y, t * (2.1 + 0.11 * i) + i * 2.45, bug.still);
+      }
+    });
+    ctx.restore();
+  }
+
+  const foam = night ? '#c1f3ff' : '#f5ffff';
+  const water = night ? '#418ce3' : '#20bde0';
+
+  function droplets(x: number, y: number, age: number, shake: boolean) {
+    for (let i = 0; i < (shake ? 12 : 20); i++) {
+      const progress = (age - (i % 5) * 0.035) / (shake ? 0.36 : 0.56 + i % 4 * 0.06);
+      if (progress < 0 || progress > 1) continue;
+      const side = i % 2 ? 1 : -1;
+      const spread = 12 + i * 17 % 30;
+      const rise = 10 + i * 7 % 23;
+      const dx = x + side * (6 + progress * spread * (shake ? 0.55 : 1));
+      const dy = y - rise * 4 * progress * (1 - progress) * (shake ? 0.48 : 1);
+      const size = shake || i % 3 ? 2 : 3;
+      box(dx, dy, size, size + 1, water);
+      box(dx, dy, size - 1, size, foam);
+    }
+  }
+
+  function splash(x: number, y: number, age: number) {
+    if (age < 0 || age > 1.18) return;
+    ctx.save();
+    ctx.translate(round(x), round(y));
+    // Two widening rings and a short crown of foam at the point of impact.
+    for (const delay of [0, 0.28]) {
+      const u = (age - delay) / 0.9;
+      if (u < 0 || u > 1) continue;
+      ctx.globalAlpha = 1 - u;
+      for (let i = 0; i < 36; i++) {
+        const angle = i * PI / 18;
+        const rx = cos(angle) * (12 + 30 * u);
+        const ry = sin(angle) * (2 + 6 * u);
+        box(rx - 2, ry, 5, 1, i % 3 ? foam : water);
+      }
+    }
+    ctx.globalAlpha = 1;
+    if (age < 0.48) {
+      const u = age / 0.48;
+      for (const side of [-1, 1]) {
+        for (let i = 0; i < 9; i++) {
+          const dx = side * (4 + 1.6 * i + u * 10);
+          const h = (9 + i * 5 % 12) * sin(PI * (0.18 + u * 0.82));
+          line(dx, 0, dx + side * 4, -h, water, 3);
+          line(dx, 0, dx + side * 3, -h * 0.7, '#82edff', 2);
+          box(dx + side * 4, -h, 3, 3, foam);
+        }
+      }
+    }
+    droplets(0, 0, age, false);
+    ctx.restore();
+  }
+
+  function cat(t: number, frame: GardenFrame) {
     const fur = night ? '#de763b' : '#f5943e';
     const stripe = night ? '#913e32' : '#bc5029';
     const light = night ? '#ffbe6a' : '#ffe4a0';
     const white = '#fff1cb';
-    // Walk the ledge in two stretches each way, slowing to a stop to watch the water.
-    const travel = span / 32;
-    const period = travel + 3;
-    // Start at the end of the return trip, sitting on the rug by the tea.
-    const clock = t + 4 * period - 1.8;
-    const leg = Math.floor(clock / period) % 4;
-    const age = clock % period;
-    const direction = leg < 2 ? -1 : 1;
-    const position = Math.min(1, age / travel);
-    const distance = span * (position - 0.08 * sin(2 * PI * position));
-    const x = width / 2 + direction * (distance - (leg % 2 ? 0 : span));
-    const resting = age >= travel;
-    const sit = Math.max(0, Math.min(1, (age - travel) * 3, (period - age) * 3));
-    const stride = distance * PI / 10;
-    const bob = resting ? 0 : round(Math.abs(sin(stride)));
-
+    const { x, ground, direction, jump, sit, stride, crouch, resting, stalk, land } = frame.cat;
+    const since = frame.splash?.since ?? -2;
+    const swim = Math.max(0, Math.min(1, since / 0.12, (1.15 - since) / 0.3));
+    const scramble = Math.max(0, 1 - ((since - 1.15) / 0.19) ** 2);
+    const shake = Math.max(0, 1 - ((since - 1.6) / 0.29) ** 2);
+    const shiver = round(3 * shake * sin(32 * since));
+    const bob = round((resting ? 0 : Math.abs(sin(stride)) * (1 - jump)) - 4 * crouch - 2 * land);
     ctx.save();
-    const onRug = Math.min(1, Math.max(0, (x - rugX + rugWidth / 2) / 36));
-    ctx.translate(round(x), 274 + round(12 * onRug));
+    ctx.translate(round(x), round(ground));
     ctx.scale(direction, 1);
-    box(-13, 0, 26, 1, shadow);
+    const shade = 13 - round(6 * jump);
+    if (since < -0.5 || since > 1.13) box(-shade, 0, 2 * shade, 1, shadow);
+    // Hide the submerged body, then lift the cat over the lip of the pool.
+    if (swim > 0) {
+      ctx.beginPath();
+      ctx.rect(-36, -60, 72, 60);
+      ctx.clip();
+    }
+    const dip = swim * (9 + 12 * Math.max(0, 1 - ((since - 0.13) / 0.15) ** 2) + sin(15 * since));
+    ctx.translate(shiver, round(dip - 22 * jump - 7 * scramble));
     for (let i = 0; i < 16; i++) {
-      const curl = sin(2.6 * t - i * 0.18);
-      const tailX = -10 - 0.5 * i + curl * i / 5 - 4 * sit;
-      const tailY = -12 - i + (8 + 0.75 * i) * sit + 2 * curl;
+      const curl = sin(2.6 * t - i * 0.18) + stalk * sin(t * 27);
+      const tailX = -10 - (0.5 + 0.6 * jump) * i + curl * i / 5 - 4 * sit;
+      const tailY = -12 - i * (1 - jump - swim * 1.5) + (8 + 0.75 * i) * sit + 2 * curl;
       box(tailX, tailY, 4, 4, i > 12 ? white : i % 5 === 0 ? stripe : fur);
     }
     for (const hip of [-8, 5, -5, 8]) {
       const phase = stride + (hip === -8 || hip === 8 ? PI : 0);
-      const foot = hip + (resting ? 0 : 3 * sin(phase));
-      const lift = resting ? 0 : Math.max(0, 3 * cos(phase));
+      const walk = resting ? 0 : 3 * (1 - jump) * (1 - stalk);
+      const foot = hip + walk * sin(phase) + jump * (hip > 0 ? 12 : -5) - scramble * 5;
+      const reach = frame.splash ? 5 : hip === 8 ? 17 : 10;
+      const lift = Math.max(0, walk * cos(phase)) + jump * (hip > 0 ? reach : 4);
       line(hip, -8, foot, -3 - lift, hip === -8 || hip === 5 ? stripe : fur, 3);
       box(foot, -2 - lift, 4, 2, white);
     }
@@ -433,24 +566,45 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     box(6, -13 - bob, 4, 8, white);
     for (const dx of [-7, -2, 3]) box(dx, -15 - bob, 2, 4, stripe);
     // Turn toward the viewer when sitting, then look back along the ledge.
-    ctx.translate(round(10 - 5 * sit), -16 - bob - round(4 * sit));
-    const look = sit > 0.9;
+    ctx.translate(round(10 - 5 * sit - swim * 9 + shiver), -16 - bob - round(4 * sit + 3 * jump));
+    const look = sit > 0.9 || swim > 0.5;
     for (const side of [-1, 1]) {
-      const flick = side === 1 && sin(t * 3.2) > 0.97 ? 2 : 0;
+      const flick = swim > 0.5 || (side === 1 && sin(t * 3.2) > 0.97) ? 2 : 0;
       line(side * 6 - 1, -9 + flick, side * 3 - 1, -4, stripe, 3);
       box(side * 6, -8 + flick, 2, 5 - flick, light);
     }
     box(-6, -5, 13, 10, fur);
     box(-7, -3, 15, 6, fur);
     for (const dx of [-3, 0, 3]) box(dx, -5, 1, dx ? 2 : 3, stripe);
-    const blink = cos(t * 2.4 + 1) > 0.985;
-    box(3, -1, 2, blink ? 1 : 3, ink);
-    if (look) box(-4, -1, 2, blink ? 1 : 3, ink);
+    const blink = shake > 0.1 || land > 0.5 || (!jump && cos(t * 2.4 + 1) > 0.985);
+    if (swim > 0.5) {
+      for (const eye of [-5, 2]) {
+        box(eye, -2, 3, 4, ink);
+        box(eye, -2, 1, 1, '#fff');
+      }
+    } else {
+      box(3, -1 - round(jump), 2, blink ? 1 : 3, ink);
+      if (look) box(-4, -1, 2, blink ? 1 : 3, ink);
+    }
     box(look ? -3 : 3, 2, 7, 3, white);
     box(look ? 0 : 8, 2, 2, 1, ink);
     box(6, 3, 6, 1, white);
     if (look) box(-10, 3, 6, 1, white);
     ctx.restore();
+
+    if (frame.splash) {
+      splash(frame.splash.x, frame.splash.y, since);
+      if (swim > 0.5) {
+        for (const side of [-1, 1]) {
+          const paw = x + side * (8 + 2 * sin(16 * since));
+          const y = ground - 2 + side * sin(16 * since);
+          box(paw - 2, y, 4, 3, white);
+          box(paw - 5, ground, 10, 1, foam);
+          box(paw - 2, ground + 1, 6, 1, water);
+        }
+      }
+      if (shake > 0) droplets(x, ground - 14, since - 1.33, true);
+    }
   }
 
   function sky(t: number) {
@@ -480,16 +634,12 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     }
   }
 
-  function fish(t: number) {
-    const count = compact ? 3 : 5;
-    for (let i = 0; i < count; i++) {
-      const phase = t * (0.32 + i * 0.023) + 2.6 * i;
-      const x = width * (0.10 + 0.8 * (i + 0.5) / count + 0.09 * sin(phase));
-      const y = 256 + 7 * cos(phase + 2 * i) + sin(t * 3 + i);
+  function fish(t: number, shoal: GardenFrame['fish']) {
+    shoal.forEach(({ x, y, direction }, i) => {
       const wag = round(1.5 * sin(8 * t + i));
       ctx.save();
       ctx.translate(round(x), round(y));
-      ctx.scale(Math.sign(cos(phase)), 1);
+      ctx.scale(direction, 1);
       ctx.globalAlpha = night ? 0.89 : 0.94;
       box(-6, 3, 11, 2, '#073d6680');
       line(-4, 0, -9, -3 + wag, '#e35025', 2);
@@ -502,14 +652,13 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
       box(-4, -1, 5, 1, '#fff9cb8c');
       box(1, 2, 7, 1, '#80e7ff91');
       ctx.restore();
-    }
+    });
   }
 
   const jets = compact ? [0.19, 0.5, 0.76] : [0.14, 0.33, 0.5, 0.67, 0.83];
   const spray = night ? '#ffe4ac' : '#fffef3';
   const mist = night ? '#99bfff' : '#bbffff';
   function pool(t: number) {
-    fish(t);
     for (let i = 0; i < width / 5; i++) {
       const x = 43 + (i * 193) % (width - 86) + 4 * sin(t * 2.4 + i);
       const y = 234 + (i * 23) % 36;
@@ -568,7 +717,10 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     carriage(time, false);
     flyKite(time, false);
     flyKite(time, true);
+    const frame = garden(time);
+    fish(time, frame.fish);
     pool(time);
-    cat(time);
+    meadow(time, frame.insects);
+    cat(time, frame);
   };
 }
