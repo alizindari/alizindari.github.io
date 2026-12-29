@@ -143,8 +143,25 @@
   color: hsl(var(--foreground) / 0.78);
   transform: rotate(-1deg);
 }
-.square-location svg { flex: none; color: hsl(var(--terracotta)); }
+.square-location > svg { flex: none; color: hsl(var(--terracotta)); }
+.square-skip {
+  display: grid;
+  place-items: center;
+  flex: 0 0 44px;
+  height: 44px;
+  margin-block: -6px;
+  border: 5px solid transparent;
+  border-radius: 50%;
+  background: hsl(var(--primary)) padding-box;
+  color: hsl(var(--primary-foreground));
+}
+.square-skip:hover { background-color: hsl(var(--primary-light)); }
+@media (prefers-reduced-motion: no-preference) {
+  .square-skip svg { transition: transform 160ms ease; }
+  .square-skip:is(:hover, :focus-visible) svg { transform: translateY(2px); }
+}
 .home-intro-grid {
+  scroll-margin-top: 73px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) 400px;
   align-items: center;
@@ -326,6 +343,25 @@
   .home-news .home-section-grid { padding-bottom: 48px; }
   .journal-copy { padding: 16px 18px 18px; }
   .journal-title { font-size: 22px; }
+}
+
+@media (max-width: 339px) {
+  .square-location { font-size: 16px; }
+}
+
+/* Keep the shortcut in view when the panorama pushes the caption below the fold. */
+@media (max-height: calc(36.58vw + 104px)), (max-width: 599px) and (max-height: calc(61.72vw + 110px)) {
+  .home-sky { position: relative; }
+  .square-location { transform: none; }
+  .square-skip {
+    position: absolute;
+    z-index: 3;
+    top: calc(100svh - 56px);
+    right: 16px;
+    width: 44px;
+    margin: 0;
+    border: 3px solid var(--intro);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

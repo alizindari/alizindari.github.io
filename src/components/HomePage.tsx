@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, FileText, Github, GraduationCap, Linkedin, Mail } from 'lucide-react';
 import portrait from '@/assets/home/ali-zindari-acropolis.webp';
 import Isfahan from './Isfahan';
@@ -65,14 +65,21 @@ const HomePage = ({ paused }: { paused: boolean }) => {
   ];
 
   const [showAllNews, setShowAllNews] = useState(false);
+  const profile = useRef<HTMLDivElement>(null);
+
+  const skipToProfile = () => {
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    profile.current?.focus({ preventScroll: true });
+    profile.current?.scrollIntoView({ behavior: reducedMotion ? 'instant' : 'smooth' });
+  };
 
   return (
     <div className="home-page times-page min-h-screen">
       <main>
         <section className="home-intro">
-          <Isfahan paused={paused} />
+          <Isfahan paused={paused} onSkip={skipToProfile} />
 
-          <div className="site-container home-intro-grid">
+          <div ref={profile} tabIndex={-1} className="site-container home-intro-grid">
             <div className="home-intro-copy min-w-0">
               <h1 className="home-name text-foreground">
                 Ali Zindari

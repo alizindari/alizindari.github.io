@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MapPin } from 'lucide-react';
+import { ArrowDown, MapPin } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import day from '@/assets/home/isfahan.webp';
 import dayMobile from '@/assets/home/isfahan-mobile.webp';
@@ -10,7 +10,7 @@ import { drawBank, grassTop, rugCenter, rugWidth, sceneHeight, squareRenderer } 
 
 const compactScreen = window.matchMedia('(max-width: 599px)');
 
-export default function Isfahan({ paused }: { paused: boolean }) {
+export default function Isfahan({ paused, onSkip }: { paused: boolean; onSkip: () => void }) {
   const { theme } = useTheme();
   const dark = theme === 'dark';
   const [compact, setCompact] = useState(compactScreen.matches);
@@ -100,6 +100,15 @@ export default function Isfahan({ paused }: { paused: boolean }) {
       <figcaption className="square-location">
         <MapPin size={16} aria-hidden="true" />
         Naqsh-e Jahan Square, Isfahan, Iran
+        <button
+          type="button"
+          className="square-skip"
+          aria-label="Skip to profile"
+          title="Skip to profile"
+          onClick={onSkip}
+        >
+          <ArrowDown size={20} aria-hidden="true" />
+        </button>
       </figcaption>
     </figure>
   );
