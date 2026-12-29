@@ -60,7 +60,7 @@ const HomePage = ({ paused }: { paused: boolean }) => {
 
   const researchAreas = [
     "Theory of Deep Learning",
-    "High Dimensional and Dynamical Systems",
+    "High-Dimensional and Dynamical Systems",
     "Structured Optimization, especially for neural networks",
   ];
 
@@ -198,10 +198,10 @@ const HomePage = ({ paused }: { paused: boolean }) => {
 
             <div className="about-copy space-y-6 text-justify text-lg leading-8 text-foreground hyphens-auto">
               <p>
-                Generally speaking, I&apos;m interested in how useful capabilities <span className="font-semibold text-primary">emerge</span> in transformers with many parameters. It seems that to have useful models, we need several elements to come together: a proper architecture, a good optimizer, enough <span className="font-semibold text-primary">degrees of freedom</span> in the model (high overparameterization), and <span className="font-semibold text-primary">randomness</span> and <span className="font-semibold text-primary">noise</span> in the optimization process. I would like to use tools from high-dimensional statistics, dynamical systems, and optimization to see what we can explain about these models.
+                I'm interested in how capabilities emerge in models with many interacting components. My goal is to understand their learning and optimization dynamics, the role of architecture, and how these interact with one another. I use tools from high-dimensional statistics, optimization, and dynamical systems to study these questions.
               </p>
               <p>
-                Lately, I&apos;ve become interested in developing architectures that use both <strong className="font-semibold text-primary">long-term and short-term memory</strong> during inference, with mechanisms for deciding which <strong className="font-semibold text-primary">information</strong> to keep and which to erase.
+                On the practical side, I think about how to adapt these models with little data while preserving their existing capabilities, and what changes could make today's transformers more sample-efficient.
               </p>
             </div>
             <div className="about-interests">
