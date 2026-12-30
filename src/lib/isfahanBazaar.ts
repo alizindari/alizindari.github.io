@@ -1,154 +1,147 @@
-// Coordinates are in the two skyline illustrations' pixel grids.
-export const workshops = [
-  {
-    id: 'copper', name: 'Copper engraver', x: 99, mobileX: 37, color: '#b95220', tile: [0, 1],
-    scene: 'An engraver taps his punch with a hammer, adding a bright floral pattern to a copper vessel.',
-  },
-  {
-    id: 'rugs', name: 'Persian carpet shop', x: 218, mobileX: 137, color: '#ba2042', tile: [0, 0], cat: [81, 79],
-    scene: 'The carpet seller sips his tea while a kitten bats a ball of yarn from inside a rolled carpet.',
-  },
-  {
-    id: 'enamel', name: 'Minakari Workshop', x: 517, mobileX: 333, color: '#1262bb', tile: [1, 0],
-    scene: 'An artist dips a brush in blue pigment and paints flowers across an enamel plate.',
-  },
-  {
-    id: 'sweets', name: 'Saffron ice cream shop', x: 807, mobileX: 474, color: '#008678', tile: [1, 1],
-    scene: 'An ice cream seller passes a saffron cone to a boy, who takes a lick and gets a dab of ice cream on his nose.',
-  },
-] as const;
-
 const { sin, cos, round, PI } = Math;
 type Box = (x: number, y: number, w: number, h: number, color: string) => void;
 type Line = (x: number, y: number, x2: number, y2: number, color: string, size?: number) => void;
 
-// Cache the woven borders, stock and scalloped sunshades in one narrow strip.
-function stalls(width: number, compact: boolean, night: boolean) {
+// One pixel per stitch. The counter, shelf and posts share the carpet
+// seller's wood tones; the light inside the recess comes through the gaps.
+export function drawArcade(ctx: CanvasRenderingContext2D, night: boolean, compact: boolean) {
+  const { width, height } = ctx.canvas;
+  ctx.clearRect(0, 0, width, height);
+  const colors: Record<string, string> = {
+    s: night ? '#531c29' : '#512b36', w: night ? '#9a3921' : '#873f25',
+    c: night ? '#ed7021' : '#c96228', o: night ? '#ffa433' : '#eb903c',
+    g: night ? '#ffd465' : '#ffbd62', h: night ? '#fff1aa' : '#ffe5aa',
+    b: night ? '#35336b' : '#293c7a', t: night ? '#3d92ae' : '#0b83b9',
+    a: night ? '#96d4c5' : '#6cd1dd', i: night ? '#fff4bd' : '#fff3cd',
+    r: '#c63239', p: '#fc6350', l: '#91a640', v: '#446647',
+  };
+  const rect: Box = (x, y, w, h, color) => {
+    ctx.fillStyle = colors[color] ?? color;
+    ctx.fillRect(x, y, w, h);
+  };
+  function pixels(x: number, y: number, rows: string[]) {
+    rows.forEach((row, j) => {
+      for (let i = 0; i < row.length; i++) {
+        if (row[i] !== ' ') rect(x + i, y + j, 1, 1, row[i]);
+      }
+    });
+  }
+
+  function counter(x: number, y: number) {
+    ctx.setTransform(1, 0, 0, 1, x - 15, y);
+    rect(1, 0, 29, 15, night ? '#58152899' : '#341d3399');
+    rect(-1, 24, 33, 2, '#64253b66');
+    rect(1, 16, 29, 9, 's');
+    rect(4, 18, 23, 6, 'w');
+    rect(6, 19, 19, 4, '#a35526');
+    rect(6, 19, 19, 1, '#cf7730');
+    for (const seam of [10, 15, 20]) {
+      rect(seam, 19, 1, 4, 'w');
+      rect(seam + 1, 20, 1, 2, '#b76129');
+    }
+    rect(6, 23, 19, 1, '#602c23');
+    for (const post of [1, 28]) {
+      rect(post, 0, 2, 25, 'w');
+      rect(post, 1, 1, 22, '#cc7931');
+      rect(post - 1, 17, 4, 2, 's');
+      rect(post, 19, 2, 5, 'c');
+    }
+    rect(0, 0, 31, 2, '#33163680');
+    rect(0, 15, 31, 2, 'w');
+    rect(1, 15, 29, 1, 'g');
+    rect(3, 16, 25, 1, 'c');
+  }
+
+  ctx.save();
+  counter(compact ? 80 : 197, 2);
+  // Hanging pans, a copper ewer and a lidded pot.
+  pixels(4, 1, [
+    '  w    w        g     w',
+    '  g    c       ghc    g',
+    '  c   ogc       c     c',
+    ' ggc  ghc    cw gc   ogc',
+    'ohgoc occ   o  ogc  ohgoc',
+    'ogocc  w    c  ogc  ogocc',
+    ' coc         wcogcc  coc',
+    '      g       cogc c',
+    '     hgc     coghw',
+    '   ggggoc   coghow  ggg',
+    '  wcohhocw  cogocw   co',
+    '   ohgocc    cooc   oggc',
+    '   ogoccw     cc    occw',
+    '    cccw     gggc   cccw',
+  ]);
+  counter(compact ? 702 : 1075, 1);
+  // A scalloped enamel plate, small flanking vases and a woven runner.
+  pixels(9, 2, [
+    '    aaaaa',
+    '   ibtttbi',
+    '  atbaiabta',
+    ' itbitbtibti',
+    'abbiititiibba',
+    'atattbibttata',
+    'atibiigiibita',
+    'atattbibttata',
+    'abbiititiibba',
+    ' itbitbtibti',
+    '  atbaiabta',
+    '   ibtttbi',
+    '    aaaaa',
+  ]);
+  for (const x of [3, 23]) {
+    pixels(x, 6, [' iii', '  t', '  a', ' ata', 'itbti', 'abiba', ' tab', '  b', ' iti']);
+  }
+  pixels(8, 15, [
+    'iiiiiiiiiiiiiii',
+    'bttbttbibttbttb',
+    'btabbtiaitbbatb',
+    'bttbttbibttbttb',
+    'baaaaaaaaaaaaab',
+    ' ibbbbbbbbbbbi',
+    ' i i i i i i i',
+  ]);
+  counter(compact ? 1036 : 1615, 2);
+  // Stagger the fruit in shallow slatted crates below the awning.
+  for (const [x, y] of [[4, 8], [16, 10], [4, 16]]) {
+    rect(x, y + 3, 11, 5, 'w');
+    rect(x + 1, y + 5, 9, 1, 'o');
+    rect(x + 1, y + 7, 9, 1, 'c');
+    const fruit = y === 10 ? [' vg', 'gho', 'ocw'] : [' vl', 'pgr', 'rrw'];
+    for (const dx of [2, 6]) pixels(x + dx, y - 2, fruit);
+    for (const dx of [0, 4, 8]) pixels(x + dx, y + 1, fruit);
+  }
+  ctx.restore();
+}
+
+function stringLights(width: number, compact: boolean) {
   const strip = document.createElement('canvas');
   strip.width = width;
-  strip.height = 52;
+  strip.height = 15;
   const pen = strip.getContext('2d')!;
-  const ink = '#481d36';
-  const cream = night ? '#ffdc87' : '#fff3ce';
-  const brass = '#ffa735';
-  const copper = '#d86a29';
-  const blue = '#14499e';
-  const tile = '#51e0ee';
-  if (night) {
-    const strings = compact
-      ? [[15, 58], [129, 162], [290, 355], [469, 496]]
-      : [[21, 100], [177, 253], [467, 547], [592, 656], [780, 855]];
-    for (const [left, right] of strings) {
-      for (let x = left; x <= right; x++) {
-        const sag = Math.round(6 * sin((x - left) * PI / (right - left)));
-        pen.fillStyle = '#341c39';
-        pen.fillRect(x, 2 + sag, 1, 1);
-        if ((x - left) % 9 === 4) {
-          pen.fillStyle = '#ff97304d';
-          pen.fillRect(x - 2, sag + 1, 6, 6);
-          pen.fillStyle = '#ffb028';
-          pen.fillRect(x, 3 + sag, 2, 3);
-          pen.fillStyle = '#fffcc3';
-          pen.fillRect(x, 3 + sag, 2, 2);
-        }
+  const strings = compact
+    ? [[15, 58], [129, 162], [290, 355], [469, 496]]
+    : [[21, 100], [177, 253], [467, 547], [592, 656], [780, 855]];
+  for (const [left, right] of strings) {
+    for (let x = left; x <= right; x++) {
+      const sag = round(6 * sin((x - left) * PI / (right - left)));
+      pen.fillStyle = '#341c39';
+      pen.fillRect(x, 2 + sag, 1, 1);
+      if ((x - left) % 9 === 4) {
+        pen.fillStyle = '#ff97304d';
+        pen.fillRect(x - 2, sag + 1, 6, 6);
+        pen.fillStyle = '#ffb028';
+        pen.fillRect(x, 3 + sag, 2, 3);
+        pen.fillStyle = '#fffcc3';
+        pen.fillRect(x, 3 + sag, 2, 2);
       }
     }
-  }
-  for (const shop of workshops) {
-    const x = compact ? shop.mobileX : shop.x;
-    const rect: Box = (dx, dy, w, h, color) => {
-      pen.fillStyle = color;
-      pen.fillRect(x + dx, 28 + dy, w, h);
-    };
-    // A small rug, plants or a pair of flower boxes over the upstairs sill.
-    rect(-7, -5, 15, 2, '#90432d');
-    for (const i of [-6, -4, 4, 6]) {
-      rect(i - 1, -7, 3, 3, '#387240');
-      rect(i, -7 - (i > 0 ? 1 : 0), 2, 2, i % 3 ? '#ff6587' : cream);
-      rect(i - 1, -4, 1, 2, '#569034');
-    }
-    if (shop.id === 'rugs') {
-      rect(-3, -6, 7, 8, ink);
-      rect(-2, -6, 5, 7, shop.color);
-      rect(-2, -1, 5, 1, brass);
-      rect(-1, -4, 3, 2, cream);
-      rect(0, -5, 1, 4, brass);
-    }
-
-    rect(-9, 5, 19, 16, '#6d332d');
-    rect(-8, 6, 17, 14, night ? '#cd5028' : ink);
-    rect(-7, 8, 15, 11, night ? '#ff943e' : '#773233');
-    rect(-10, 20, 21, 2, '#793436');
-    rect(-9, 20, 19, 1, '#e58a42');
-    for (const i of [-9, 8]) {
-      rect(i, 7, 1, 13, '#ffbe5e');
-      rect(i - 1, 8, 3, 4, ink);
-      rect(i, 8, 1, 3, cream);
-    }
-
-    if (shop.id === 'rugs') {
-      rect(-7, 8, 8, 12, '#ffc35d');
-      rect(-6, 8, 6, 11, '#8e1736');
-      rect(-5, 9, 4, 9, '#e33236');
-      rect(-5, 12, 4, 3, cream);
-      rect(-4, 11, 2, 5, brass);
-      rect(-4, 13, 2, 1, blue);
-    } else if (shop.id === 'copper') {
-      for (const i of [-5, -1]) {
-        rect(i, 7, 1, 6, brass);
-        rect(i - 2, 11, 5, 3, ink);
-        rect(i - 1, 10, 3, 5, copper);
-        rect(i - 1, 11, 2, 2, cream);
-      }
-      rect(-7, 16, 8, 4, copper);
-      rect(-6, 16, 6, 1, cream);
-      rect(-5, 17, 2, 2, brass);
-    } else if (shop.id === 'enamel') {
-      rect(-7, 10, 9, 6, blue);
-      rect(-6, 9, 7, 8, blue);
-      rect(-5, 10, 5, 6, tile);
-      rect(-6, 11, 7, 4, tile);
-      rect(-5, 12, 5, 2, cream);
-      rect(-3, 10, 1, 6, cream);
-      rect(-3, 12, 1, 2, blue);
-      rect(-7, 17, 8, 3, blue);
-      rect(-6, 17, 6, 1, cream);
-      rect(-5, 18, 4, 1, tile);
-    } else {
-      for (const i of [-6, -3, 0]) {
-        rect(i - 1, 9, 3, 4, '#a02c3e');
-        rect(i, 8, 1, 4, cream);
-        rect(i - 1, 11, 3, 2, i ? brass : '#ffc7c6');
-      }
-      rect(-7, 16, 9, 4, '#31a99e');
-      rect(-7, 15, 3, 2, '#ffcd30');
-      rect(-4, 14, 3, 3, '#ff8e9f');
-      rect(-1, 15, 3, 2, '#abdb74');
-      rect(-7, 17, 9, 1, cream);
-    }
-    rect(2, 16, 6, 4, ink);
-    rect(2, 16, 6, 1, brass);
-    rect(3, 17, 4, 2, copper);
-
-    rect(-9, 0, 19, 2, ink);
-    rect(-10, 2, 21, 3, ink);
-    rect(-11, 5, 23, 3, ink);
-    for (let i = -3; i <= 3; i++) {
-      const color = i % 2 ? shop.color : cream;
-      rect(2 * i - 1, 1, 3, 2, color);
-      rect(round(2.5 * i) - 1, 3, 3, 2, color);
-      rect(3 * i - 1, 5, 3, 3, color);
-      rect(3 * i, 8, 1, 1, color);
-    }
-    rect(-10, 5, 21, 1, '#fff4ab99');
-    rect(-10, 6, 21, 1, '#470c2e55');
   }
   return strip;
 }
 
 export function createBazaar(ctx: CanvasRenderingContext2D, night: boolean, compact: boolean, box: Box, line: Line) {
   const { width } = ctx.canvas;
-  const strip = stalls(width, compact, night);
+  const lights = night ? stringLights(width, compact) : null;
   const base = compact ? 202 : 200;
   const ink = night ? '#211535' : '#3a2436';
   const shadow = night ? '#18134194' : '#6e393b68';
@@ -169,85 +162,7 @@ export function createBazaar(ctx: CanvasRenderingContext2D, night: boolean, comp
       box(px - 1, y, 3, Math.min(3, rise), night ? '#a64c38' : skin);
       if (rise) box(px - 2, y, 4, 1, ink);
     }
-  }
-
-  function market(t: number, paused: boolean) {
-    upstairs(t);
-    ctx.drawImage(strip, 0, base - 49);
-    for (const [i, shop] of workshops.entries()) {
-      const x = compact ? shop.mobileX : shop.x;
-      // The visitor in the window is also hiding somewhere inside the shop.
-      const visitTime = t % 12;
-      if (shop.id === 'rugs' && visitTime < 4) {
-        const rise = round(8 * Math.min(1, visitTime * 2, (4 - visitTime) * 2));
-        const y = base - 26 - rise;
-        const glance = round(sin(visitTime * 2));
-        if (rise > 2) box(x - 3, y + 2, 7, rise - 2, '#fa9038');
-        for (const side of [-1, 1]) {
-          if (rise) box(x + side * 3, y, 1, 3, '#d45120');
-          if (rise > 2) box(x + side * 2, y + 1, 1, 2, '#fa9038');
-          if (rise > 4 && visitTime % 2 > 0.2) box(x + side * 2 + glance, y + 4, 1, 1, ink);
-          if (rise > 6) box(x + side * 2 - 1, base - 27, 2, 2, '#fff3da');
-        }
-        if (rise > 5) box(x - 1 + glance, y + 5, 3, 1, '#fff3da');
-      }
-      // Each buyer walks up, waits for a handover, then leaves with their purchase.
-      const period = 16 + i * 1.7;
-      const clock = t + [4, 12, 0, 6][i];
-      const visit = Math.floor(clock / period);
-      const age = clock % period;
-      const handover = age > 5.2 && age < 6.2;
-      const looksOut = age > 3 && age < 6;
-      const head = x + (looksOut ? 3 : 4);
-      box(x + 2, base - 8, 5, 3, i % 2 ? '#36acb5' : cream);
-      box(head - 1, base - 11, 3, 3, skin);
-      box(head - 2, base - 12, 5, 2, i === 1 ? '#c1c3de' : ink);
-      box(head - 1, base - 10, 1, 1, ink);
-      const arm = handover ? -1 : 3 + round(sin(t * 3 + i));
-      line(x + 3, base - 7, x + arm, base - 6, skin);
-      // A tiny moving glint helps distinguish the four open shops from the other bays.
-      const gleam = (t + 1.7 * i) % 6.8;
-      if (paused || gleam < 1.2) {
-        const r = paused ? 2 : round(3 * sin(PI * gleam / 1.2));
-        box(x + 8 - r, base - 22, 2 * r + 1, 1, '#fff89d');
-        box(x + 8, base - 23 - r, 1, 2 * r + 3, '#fff');
-      }
-
-      if (age >= 10) continue;
-      const side = visit % 2 ? -1 : 1;
-      const along = Math.min(0, age - 4) + Math.max(0, age - 6);
-      const travel = Math.abs(along) / 4;
-      const step = sin(along * 7);
-      const bx = x + round(side * along * 7);
-      const y = base + 5 - round(travel * 4);
-      const child = shop.id === 'sweets';
-      const waist = y - (child ? 4 : 5);
-      const neck = waist - (child ? 4 : 5) - round(Math.abs(step));
-      const shirt = ['#fc6465', '#55cbbc', '#9775e2', '#ffbe42'][(visit + i) % 4];
-      ctx.save();
-      ctx.globalAlpha = Math.min(1, (1 - travel) * 3);
-      box(bx - 3, y, 7, 1, shadow);
-      for (const d of [-1, 1]) line(bx, waist, bx + d * step * 2, y - 1, ink);
-      box(bx - 2, neck, 4, waist - neck + 1, shirt);
-      box(bx - 2, neck - 4, 4, 4, skin);
-      box(bx - 2, neck - 4, 4, 2, ink);
-      box(bx - 2 * side, neck - 3, 1, (visit + i) % 2 ? 5 : 2, ink);
-      const handX = bx + side * (along ? 3 : 2);
-      line(bx, neck + 1, handX, waist - 1, skin);
-      if (age > 5.6) {
-        if (child) {
-          const lick = sin(t * 4) > 0 ? 2 : 0;
-          box(handX, waist - 3 - lick, 1, 3, '#d78a3f');
-          box(handX - 1, waist - 5 - lick, 3, 3, cream);
-          box(handX, waist - 5 - lick, 2, 2, '#ffc02d');
-        } else {
-          box(handX - 1, waist - 1, 3, 2, ink);
-          box(handX - 2, waist, 5, 4, '#ffc055');
-          box(handX - 1, waist, 1, 4, '#d95432');
-        }
-      }
-      ctx.restore();
-    }
+    if (lights) ctx.drawImage(lights, 0, base - 49);
   }
 
   function courier(t: number) {
@@ -420,5 +335,5 @@ export function createBazaar(ctx: CanvasRenderingContext2D, night: boolean, comp
     ctx.restore();
   }
 
-  return { market, courier, rooftops };
+  return { upstairs, courier, rooftops };
 }

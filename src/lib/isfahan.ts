@@ -876,7 +876,7 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     if (night && !paused) nightShow(time);
     terrace(time, paused);
     bazaar.rooftops(time);
-    bazaar.market(time, paused);
+    bazaar.upstairs(time);
     bazaar.courier(time);
     bench(width * 0.444, time, true);
     if (!compact) bench(width * 0.79, time, false);

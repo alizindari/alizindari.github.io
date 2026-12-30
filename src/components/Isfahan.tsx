@@ -1,133 +1,16 @@
-import { Fragment, useEffect, useRef, useState, type MouseEvent, type MutableRefObject } from 'react';
-import { ArrowDown, MapPin, X } from 'lucide-react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { ArrowDown, MapPin } from 'lucide-react';
 import { useTheme } from 'next-themes';
 import day from '@/assets/home/isfahan.webp';
 import dayMobile from '@/assets/home/isfahan-mobile.webp';
 import night from '@/assets/home/isfahan-night.webp';
 import nightMobile from '@/assets/home/isfahan-mobile-night.webp';
 import picnic from '@/assets/home/isfahan-picnic.webp';
-import workshopArt from '@/assets/home/isfahan-workshops.webp';
 import { drawBank, squareRenderer, type SquareTap } from '@/lib/isfahan';
-import { workshops } from '@/lib/isfahanBazaar';
+import { drawArcade } from '@/lib/isfahanBazaar';
 import { grassTop, rugCenter, rugWidth, sceneHeight } from '@/lib/isfahanGarden';
 
 const compactScreen = window.matchMedia('(max-width: 599px)');
-type StoryPlayer = ((delta: number) => void) | null;
-
-function ShopWindows({ compact, paused, player, dark }: {
-  compact: boolean; paused: boolean; player: MutableRefObject<StoryPlayer>; dark: boolean;
-}) {
-  const [open, setOpen] = useState<typeof workshops[number] | null>(null);
-  const [heart, setHeart] = useState(false);
-  const shops = useRef<HTMLDivElement>(null);
-  const opener = useRef<HTMLButtonElement | null>(null);
-  const stage = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = stage.current;
-    if (!canvas || !open) return;
-    let active = true;
-    const texture = new Image();
-    texture.src = workshopArt;
-    // Load only the open shop. The still illustration underneath doubles as a fallback.
-    Promise.all([import('@/lib/isfahanShops'), texture.decode()]).then(([{ createStory }]) => {
-      if (!active) return;
-      const render = createStory(canvas, texture, open, dark);
-      let time = 0;
-      render(time);
-      player.current = delta => {
-        time += delta;
-        render(time);
-      };
-    }).catch(error => {
-      if (active) console.warn('Could not animate the shop', error);
-    });
-    return () => {
-      active = false;
-      player.current = null;
-    };
-  }, [open, player, dark]);
-
-  function close() {
-    setOpen(null);
-    opener.current?.focus({ preventScroll: true });
-  }
-
-  useEffect(() => {
-    if (!open) return;
-    const outside = (e: Event) => {
-      if (!shops.current?.contains(e.target as Node)) setOpen(null);
-    };
-    const escape = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') close();
-    };
-    document.addEventListener('keydown', escape);
-    document.addEventListener('pointerdown', outside);
-    document.addEventListener('focusin', outside);
-    return () => {
-      document.removeEventListener('keydown', escape);
-      document.removeEventListener('pointerdown', outside);
-      document.removeEventListener('focusin', outside);
-    };
-  }, [open]);
-
-  return (
-    <div className="square-shops" ref={shops} data-paused={paused}>
-      {workshops.map(shop => {
-        const left = `${100 * (compact ? shop.mobileX / 512 : shop.x / 864)}%`;
-        const visible = open === shop;
-        return (
-          <Fragment key={shop.id}>
-            <button
-              type="button"
-              className="shop-awning"
-              style={{ left }}
-              aria-label={shop.name}
-              aria-expanded={visible}
-              onFocus={() => { if (!visible) setOpen(null); }}
-              onClick={e => {
-                opener.current = e.currentTarget;
-                setHeart(false);
-                setOpen(visible ? null : shop);
-              }}
-            />
-            {visible && (
-              <div className="shop-peek" style={{ left: `clamp(var(--edge), ${left}, 100% - var(--edge))` }}>
-                <div className="shop-arch">
-                  <div
-                    className="shop-interior"
-                    style={{
-                      backgroundImage: `url("${workshopArt}")`,
-                      backgroundPosition: `${shop.tile[0] * 100}% ${shop.tile[1] * 100}%`,
-                    }}
-                  >
-                    <span className="sr-only">{shop.scene}</span>
-                    <canvas className="shop-stage" ref={stage} width={360} height={360} aria-hidden="true" />
-                    {shop.id === 'rugs' && (
-                      <button
-                        type="button"
-                        className="shop-cat"
-                        aria-label="Pet the hidden cat"
-                        style={{ left: `${shop.cat[0]}%`, top: `${shop.cat[1]}%` }}
-                        onClick={() => setHeart(!heart)}
-                      >
-                        {heart && <span aria-hidden="true" onAnimationEnd={() => setHeart(false)} />}
-                      </button>
-                    )}
-                    <span className="shop-name">{shop.name}</span>
-                  </div>
-                </div>
-                <button type="button" className="shop-close" aria-label="Close shop" onClick={close}>
-                  <X size={18} aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </Fragment>
-        );
-      })}
-    </div>
-  );
-}
 
 export default function Isfahan({ paused, onSkip }: { paused: boolean; onSkip: () => void }) {
   const { theme } = useTheme();
@@ -137,9 +20,10 @@ export default function Isfahan({ paused, onSkip }: { paused: boolean; onSkip: (
   const [ready, setReady] = useState(false);
   const layer = useRef<HTMLCanvasElement>(null);
   const bank = useRef<HTMLCanvasElement>(null);
+  const arcade = useRef<HTMLCanvasElement>(null);
   const elapsed = useRef(0);
   const taps = useRef<SquareTap[]>([]);
-  const player = useRef<StoryPlayer>(null);
+  const skyline = compact ? (dark ? nightMobile : dayMobile) : (dark ? night : day);
 
   function tapWater(event: MouseEvent<HTMLButtonElement>) {
     const bounds = layer.current!.getBoundingClientRect();
@@ -158,9 +42,11 @@ export default function Isfahan({ paused, onSkip }: { paused: boolean; onSkip: (
   }, []);
 
   useEffect(() => {
-    const ctx = bank.current?.getContext('2d');
-    if (ctx) drawBank(ctx, dark);
-  }, [width, dark]);
+    const grass = bank.current?.getContext('2d');
+    const stalls = arcade.current?.getContext('2d');
+    if (grass) drawBank(grass, dark);
+    if (stalls) drawArcade(stalls, dark, compact);
+  }, [compact, dark]);
 
   useEffect(() => {
     if (!ready) return;
@@ -182,7 +68,6 @@ export default function Isfahan({ paused, onSkip }: { paused: boolean; onSkip: (
       elapsed.current += delta;
       last = now;
       draw(elapsed.current, false, taps.current);
-      player.current?.(delta);
       timer = window.setTimeout(frame, 1000 / 16);
     };
     const sync = () => {
@@ -211,12 +96,13 @@ export default function Isfahan({ paused, onSkip }: { paused: boolean; onSkip: (
       <div className="home-panorama">
         <img
           className="square-skyline"
-          src={compact ? (dark ? nightMobile : dayMobile) : (dark ? night : day)}
+          src={skyline}
           onLoad={() => setReady(true)}
           width={compact ? 720 : 1728}
           height={compact ? 405 : 576}
-          alt={`Pixel art of the square ${dark ? 'by moonlight' : 'in the morning sun'}. Children fly kites and two horse-drawn carriages pass Ali Qapu Palace. A ginger cat chases ${dark ? 'glowing fireflies' : 'colorful butterflies'} among the flowers, splashes into the pool after a fish, and returns to a Persian rug.`}
+          alt={`Pixel art of the square ${dark ? 'by moonlight' : 'in the morning sun'}. Copper pots, carpets, blue Minakari plates and fruit line the bazaar. Children fly kites and two horse-drawn carriages pass Ali Qapu Palace. A ginger cat chases ${dark ? 'glowing fireflies' : 'colorful butterflies'} among the flowers, splashes into the pool after a fish, and returns to a Persian rug.`}
         />
+        <canvas className="square-arcade" aria-hidden="true" ref={arcade} width={compact ? 1080 : 1728} height={28} />
         <canvas className="square-bank" aria-hidden="true" ref={bank} width={width} height={sceneHeight - grassTop} />
         <img
           className="square-picnic"
@@ -234,7 +120,6 @@ export default function Isfahan({ paused, onSkip }: { paused: boolean; onSkip: (
         {ready && !paused && (
           <button type="button" className="water-tap" aria-label="Make a goldfish jump" onClick={tapWater} />
         )}
-        <ShopWindows compact={compact} paused={paused} player={player} dark={dark} />
       </div>
       <figcaption className="square-location">
         <MapPin size={16} aria-hidden="true" />
