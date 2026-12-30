@@ -1,4 +1,4 @@
-import{g as Oct,e as Nct}from"./index-lST4ZDeU.js";/**
+import{g as Oct,e as Nct}from"./index-fy4oVpbL.js";/**
  * @license
  * Copyright 2010-2026 Three.js Authors
  * SPDX-License-Identifier: MIT
