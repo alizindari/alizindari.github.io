@@ -1,7 +1,9 @@
-import { createGarden, flowers, grassTop, type GardenFrame } from './isfahanGarden';
+import { createBazaar } from './isfahanBazaar';
+import { createGarden, flowers, grassTop, rugCenter, type GardenFrame } from './isfahanGarden';
 
 const { round, sin, cos, PI } = Math;
 const wrap = (n: number, length: number) => ((n % length) + length) % length;
+export type SquareTap = { x: number; y: number; at: number };
 
 const wingColors = [
   ['#1564b3', '#28dfff', '#a8fff3'],
@@ -159,12 +161,21 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     if (group === 'family') {
       const skip = 16 + sin(t * 1.4) * 5;
       walker(skip, 1, step * 1.7, '#51d1a2', false, true);
-      const bx = skip - 5 + sin(t * 2) * 2;
-      const by = -26 + sin(t * 2.7);
-      line(skip + 2, -6, bx, by + 3, night ? '#ffca84' : '#9d5354');
-      box(bx - 3, by - 2, 7, 5, '#d63352');
-      box(bx - 2, by - 3, 5, 7, '#ff5465');
-      box(bx - 1, by - 2, 2, 2, '#fff4bd');
+      // On alternate crossings the balloon slips free and drifts above the domes.
+      const lap = Math.floor((width * start + speed * t + 44) / (width + 88));
+      const free = lap % 2 === 0 ? Math.max(0, (x - width * 0.41) / speed) : 0;
+      if (free < 12) {
+        const bx = skip - 5 + sin(t * 2) * 2 - 5 * free + 7 * sin(free);
+        const by = -26 + sin(t * 2.7) - 21 * free;
+        const slack = Math.min(1, free * 2);
+        const endX = skip + 2 + slack * (bx - skip - 2 + 4 * sin(t * 4));
+        const endY = -6 + slack * (by + 26);
+        line(endX, endY, bx, by + 3, night ? '#ffca84' : '#9d5354');
+        box(bx - 3, by - 2, 7, 5, '#d63352');
+        box(bx - 2, by - 3, 5, 7, '#ff5465');
+        box(bx - 1, by - 2, 2, 2, '#fff4bd');
+        if (free > 0 && free < 1.8) line(skip, -9, skip - 4 + sin(t * 10), -16, skin, 2);
+      }
     }
     ctx.restore();
   }
@@ -418,6 +429,7 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     }
   }
 
+  const bazaar = createBazaar(ctx, night, compact, box, line);
   const garden = createGarden(width);
   const butterflies = night ? null : makeButterflies();
 
@@ -486,10 +498,11 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     }
   }
 
-  function splash(x: number, y: number, age: number) {
+  function splash(x: number, y: number, age: number, scale = 1) {
     if (age < 0 || age > 1.18) return;
     ctx.save();
     ctx.translate(round(x), round(y));
+    ctx.scale(scale, scale);
     // Two widening rings and a short crown of foam at the point of impact.
     for (const delay of [0, 0.28]) {
       const u = (age - delay) / 0.9;
@@ -607,8 +620,24 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     }
   }
 
+  function shootingStar(t: number, x: number) {
+    if (t < 0 || t > 1.45) return;
+    ctx.save();
+    for (let i = 0; i < 13; i++) {
+      const age = t - i / 30;
+      if (age < 0 || age > 1) continue;
+      ctx.globalAlpha = sin(PI * age) * (1 - i / 13);
+      box(x - 138 * age, 11 + 55 * age, 5, i < 3 ? 2 : 1, i < 4 ? '#fffde4' : '#9cdfff');
+    }
+    ctx.restore();
+  }
+
   function sky(t: number) {
     if (night) {
+      const age = (t + 16) % 29;
+      const start = width * (0.66 + 0.19 * cos(Math.floor((t + 16) / 29) * 2.4));
+      shootingStar(age, start);
+      if (start > width * 0.7) shootingStar(age - 0.6, start - 65);
       for (let i = 0; i < 20; i++) {
         const x = width * (0.17 + ((i * 43) % 66) / 100);
         const y = 12 + (i * 29) % 53;
@@ -634,6 +663,77 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     }
   }
 
+  let nightfall: number | undefined;
+  const fireworks = ['#ff957c', '#ffe166', '#5be3ff', '#ffa3df', '#adffb9'];
+
+  function nightShow(t: number) {
+    nightfall ??= t;
+    const time = t - nightfall;
+    const show = Math.floor(time / 18);
+    const age = time % 18 - 1.4 - (show * 3 % 5);
+    if (age < 0 || age > 6) return;
+    ctx.save();
+    for (let i = 0; i < 2 + show % 2; i++) {
+      const dt = age - i * 1.27;
+      if (dt < 0 || dt > 3) continue;
+      const position = (show + i) % 4;
+      const x = width * [0.67, 0.39, 0.78, 0.53][position];
+      const y = [45, 54, 51, 42][position];
+      const color = fireworks[(show * 2 + i) % fireworks.length];
+      // A short rising trail, then a ring of falling sparks reflected in the pool.
+      if (dt < 0.8) {
+        const rise = (1 - dt / 0.8) ** 2;
+        const trail = round(3 + 9 * rise);
+        ctx.globalAlpha = 0.6;
+        box(x, y + 36 * rise, 1, trail, color);
+        box(x, y + 36 * rise, 2, 2, '#fff3cc');
+        continue;
+      }
+      const u = (dt - 0.8) / 2.2;
+      const radius = (i === 1 ? 27 : 33) * (1 - (1 - u) ** 4);
+      for (let j = 0; j < 24; j++) {
+        const angle = PI * j / 12 + show;
+        const r = radius * (j % 2 ? 1 : 0.57);
+        const h = cos(angle) * r;
+        const v = sin(angle) * r;
+        ctx.globalAlpha = (1 - u * u) * 0.6;
+        const fall = 26 * u * u;
+        const trail = 0.68 + u * 0.29;
+        line(x + h * trail, y + v * trail + fall * 0.84, x + h, y + v + fall, color);
+        ctx.globalAlpha = 1 - u * u;
+        box(x + h - 1, y + v + fall - 1, 3, 3, j % 2 ? color : '#ffedb9');
+        box(x + h, y + v + fall, 1, 1, '#fff');
+        ctx.globalAlpha = 0.78 * sin(PI * u);
+        box(x + h * 0.8 - 3 + sin(j + 9 * t) * 3, 250 - 0.43 * v, 7, 1, color);
+      }
+    }
+    ctx.restore();
+  }
+
+  function jumpingFish({ x, y, at }: SquareTap, t: number) {
+    const u = (t - at) / 0.85;
+    const side = x < width / 2 ? 1 : -1;
+    splash(x, y, t - at, 0.42);
+    if (u >= 1) {
+      splash(x + 42 * side, y, t - at - 0.85, 0.65);
+      return;
+    }
+    const height = 4 * u * (1 - u);
+    const px = round(x + 42 * side * u);
+    box(px - 6, y, 13, 2, '#07408070');
+    ctx.save();
+    ctx.translate(px, round(y - 28 * height));
+    ctx.scale(side, 1);
+    const tilt = round(4 * (2 * u - 1));
+    line(-5, -tilt, -10, -2 * tilt - 3, '#d74018', 2);
+    line(-5, -tilt, -10, -2 * tilt + 2, '#ff962a', 2);
+    line(-6, -tilt - 2, 2, tilt - 2, '#c54124', 5);
+    line(-5, -tilt - 2, 2, tilt - 3, '#ff9d28', 4);
+    box(-2, -3, 3, 5, '#fff8cd');
+    box(3, tilt - 2, 2, 2, ink);
+    ctx.restore();
+  }
+
   function fish(t: number, shoal: GardenFrame['fish']) {
     shoal.forEach(({ x, y, direction }, i) => {
       const wag = round(1.5 * sin(8 * t + i));
@@ -653,6 +753,74 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
       box(1, 2, 7, 1, '#80e7ff91');
       ctx.restore();
     });
+  }
+
+  // A breeze carries a few loose blossoms out of either tree and across the water.
+  function petals(t: number) {
+    for (let i = 0; i < (compact ? 5 : 8); i++) {
+      const clock = t + i * 5.3;
+      const age = clock % 26;
+      if (age > 15) continue;
+      const phase = i * 7 + Math.floor(clock / 26) * 3;
+      const side = i % 2 ? 1 : -1;
+      const progress = Math.min(1, age / 10);
+      const wind = 34 + 22 * sin(phase) + progress * (91 + 33 * cos(phase)) + 6 * Math.max(0, age - 10);
+      const sway = sin(age * 2.3 + i);
+      const x = (side === 1 ? 0 : width) + side * (wind + sway * (12 - 9 * progress));
+      const y = 31 + (213 + 12 * sin(phase)) * progress + 4 * (1 - progress) * cos(age * 3);
+      ctx.globalAlpha = Math.min(1, age, 15 - age);
+      if (progress === 1) box(x - 4, y + 2, 8, 1, '#fffce68c');
+      box(x, y, 3, 2, night ? '#df759d' : '#f55383');
+      box(x + 1, y + (progress < 1 ? sway : 0), 2, 1, '#ffd3cc');
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function picnic(t: number, cat: GardenFrame['cat']) {
+    const rug = rugCenter(width);
+    ctx.save();
+    ctx.translate(rug + 31, 294);
+    // Chai in two small glasses, sugar and steam from the kettle in the rug illustration.
+    box(-14, -2, 29, 5, '#713129');
+    box(-12, -3, 25, 5, gold);
+    box(-10, -2, 21, 3, '#ad4b2c');
+    box(-9, 1, 16, 1, '#fff1aa');
+    for (const x of [-9, 0]) {
+      box(x, -10, 7, 2, '#fff2cd');
+      box(x + 1, -8, 5, 6, '#751626');
+      box(x + 1, -8, 5, 2, '#e44b1d');
+      box(x + 1, -9, 1, 6, '#ffb856');
+      box(x, -2, 7, 1, '#fdfacf');
+    }
+    box(7, -4, 3, 3, '#ffffed');
+    box(11, -3, 2, 2, '#ffffed');
+    for (let i = 0; i < 7; i++) {
+      const rise = (i * 3 + t * 9) % 21;
+      box(20 + 2 * sin(rise / 3 + t), -27 - rise, 3, 3, rise < 12 ? '#fffcec9b' : '#fffcec59');
+    }
+
+    // The guest only risks coming down to the tray while the cat is away.
+    const flight = Math.max(0, (cat.x - rug + 105) / 46);
+    if (flight < 1) {
+      const leaving = flight > 0 && cat.direction > 0;
+      const peck = flight === 0 && sin(t * 3.2) > 0.59;
+      const hop = Math.max(0, sin(t * 3.2 - 2.5)) ** 6;
+      ctx.translate(round(21 + 5 * hop + 105 * flight), round(-3 - 4 * hop - 83 * flight ** 2));
+      if (leaving) ctx.scale(-1, 1);
+      if (!flight) box(-2, 2, 5, 2, ink);
+      line(3, -2, 8, -5, '#713933', 2);
+      box(-4, -4, 10, 6, ink);
+      box(-3, -3, 8, 5, '#ffe1a3');
+      box(0, -4, 6, 4, '#a35c36');
+      if (flight) line(1, -2, 5, -4 + 8 * sin(17 * t), '#985139', 3);
+      const head = peck ? -4 : -9;
+      box(-6, head, 6, 6, '#63302a');
+      box(-6, head + 1, 5, 4, '#e4934a');
+      box(-5, head + 1, 2, 2, ink);
+      box(-8, head + 3, 3, 1, '#ffbf3b');
+      if (leaving) box(-10, head + 3, 3, 3, '#fff7dd');
+    }
+    ctx.restore();
   }
 
   const jets = compact ? [0.19, 0.5, 0.76] : [0.14, 0.33, 0.5, 0.67, 0.83];
@@ -702,10 +870,14 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     }
   }
 
-  return (time: number, paused = false) => {
+  return (time: number, paused = false, taps: SquareTap[] = []) => {
     ctx.clearRect(0, 0, width, height);
     sky(time);
+    if (night && !paused) nightShow(time);
     terrace(time, paused);
+    bazaar.rooftops(time);
+    bazaar.market(time, paused);
+    bazaar.courier(time);
     bench(width * 0.444, time, true);
     if (!compact) bench(width * 0.79, time, false);
     stroll(time, compact ? 0.045 : 0.09, 10, 222, 'family');
@@ -720,6 +892,11 @@ export function squareRenderer(ctx: CanvasRenderingContext2D, night: boolean, co
     const frame = garden(time);
     fish(time, frame.fish);
     pool(time);
+    petals(time);
+    for (const tap of taps) {
+      if (time - tap.at < 2.1) jumpingFish(tap, time);
+    }
+    picnic(time, frame.cat);
     meadow(time, frame.insects);
     cat(time, frame);
   };

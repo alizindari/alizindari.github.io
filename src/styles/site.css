@@ -130,6 +130,144 @@
 .square-picnic { position: absolute; z-index: 1; filter: drop-shadow(0 2px 1px #14120a77); }
 .dark .square-picnic { filter: brightness(0.82) drop-shadow(0 2px 1px #090e2166); }
 .square-action { z-index: 2; }
+.water-tap {
+  position: absolute;
+  z-index: 3;
+  inset-inline: 0;
+  top: 73%;
+  height: 13%;
+  touch-action: manipulation;
+}
+.water-tap:focus-visible { outline: 2px solid #fff4bb; outline-offset: -3px; }
+.square-shops {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+}
+.shop-awning {
+  position: absolute;
+  top: 58%;
+  transform: translate(-50%, -50%);
+  width: max(44px, 3.6%);
+  height: max(40px, 13%);
+  pointer-events: auto;
+  cursor: zoom-in;
+}
+.shop-awning[aria-expanded=true] { cursor: zoom-out; }
+.shop-awning:focus-visible {
+  outline: 2px solid #fff7ad;
+  box-shadow: 0 0 0 4px #73331fcc;
+}
+@media (hover: hover) {
+  .shop-awning[aria-expanded=false]:where(:hover, :focus-visible)::after {
+    content: attr(aria-label);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 8px);
+    transform: translateX(-50%);
+    background: #192241;
+    color: #fff2ca;
+    border: 1px solid #ffcf75;
+    white-space: nowrap;
+    font: 16px/1.5 'Times New Roman', serif;
+    padding-inline: 8px;
+  }
+  .shop-awning:first-of-type::after { left: 0; transform: none; }
+  .shop-awning:last-of-type::after { left: auto; right: 0; transform: none; }
+}
+.shop-awning:is(:hover, [aria-expanded=true])::before {
+  content: '';
+  position: absolute;
+  inset: 28% 0 0;
+  border: 3px solid #fff7ad;
+  --corner: linear-gradient(#000 0 0);
+  mask: var(--corner) top left, var(--corner) top right, var(--corner) bottom left, var(--corner) bottom right;
+  mask-size: 24% 24%;
+  mask-repeat: no-repeat;
+}
+.shop-peek {
+  --size: min(18.2%, 360px);
+  --edge: calc(var(--size) / 2 + 12px);
+  --arch: polygon(0 100%, 0 32%, 2% 25%, 7% 19%, 15% 13%, 28% 7%, 44% 2%, 50% 0, 56% 2%, 72% 7%, 85% 13%, 93% 19%, 98% 25%, 100% 32%, 100% 100%);
+  position: absolute;
+  bottom: 45.5%;
+  width: var(--size);
+  aspect-ratio: 1;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 5px 5px #0f173a73);
+  pointer-events: auto;
+  z-index: 1;
+}
+.shop-arch, .shop-arch::before, .shop-interior {
+  position: absolute;
+  clip-path: var(--arch);
+  inset: 0;
+  background-color: #18244c;
+}
+.shop-arch::before { content: ''; inset: 2px; background: #ffda81; }
+.shop-interior { inset: 5px; background-size: 202% 202%; image-rendering: pixelated; }
+.shop-stage { position: absolute; inset: 0; }
+.shop-name {
+  display: block;
+  position: absolute;
+  inset: auto 0 0;
+  background: #172348ef;
+  border-top: 1px solid #fbd17a;
+  color: #fff2c6;
+  text-align: center;
+  font: 18px/1.5 'Times New Roman', serif;
+}
+.shop-close {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 34px;
+  height: 34px;
+  border: 2px solid #ffda81;
+  border-radius: 50%;
+  background: #18244c;
+  color: #fff2c6;
+}
+.shop-close:hover { background: #304786; }
+.shop-cat {
+  position: absolute;
+  width: 20%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+}
+.shop-cat span {
+  display: block;
+  position: absolute;
+  left: calc(50% - 12px);
+  top: -12px;
+  width: 24px;
+  height: 21px;
+  background: #ff415e;
+  clip-path: polygon(0 15%, 14% 15%, 14% 0, 43% 0, 43% 15%, 57% 15%, 57% 0, 86% 0, 86% 15%, 100% 15%, 100% 54%, 50% 100%, 0 54%);
+}
+.shop-cat span::after { content: ''; position: absolute; inset: 4px auto auto 5px; width: 4px; height: 4px; background: white; }
+@media (prefers-reduced-motion: no-preference) {
+  .square-shops[data-paused=false] .shop-cat span { animation: shop-heart 1.2s steps(12) forwards; }
+}
+@keyframes shop-heart {
+  0% { transform: translateY(8px) scale(0.7); }
+  35% { transform: translateY(-4px) scale(1.25); }
+  80% { opacity: 1; }
+  100% { transform: translateY(-24px); opacity: 0; }
+}
+@media (max-width: 1279px) {
+  .shop-peek { --size: min(100% * 316 / 864 - 34px, 280px); top: max(32px, 50% - 140px); bottom: auto; }
+  .shop-name { font-size: 16px; }
+}
+@media (max-width: 599px) {
+  .shop-peek { --size: min(100% * 316 / 512 - 14px, 280px); top: max(12px, 50% - 140px); }
+}
+@media (max-width: 360px), (min-width: 600px) and (max-width: 660px) {
+  .shop-name { font-size: 14px; }
+}
 .square-location {
   display: flex;
   justify-content: center;
